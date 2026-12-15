@@ -76,14 +76,18 @@
       font-family: var(--mono);
     }
 
-    button {
-      background: var(--card);
+    button, select, input {
+      background: var(--card-2);
       color: var(--text);
       border: 1px solid var(--border);
       border-radius: 8px;
-      padding: 8px 12px;
+      padding: 8px 10px;
       font-size: 12px;
       font-weight: 600;
+    }
+
+    button {
+      background: var(--card);
       cursor: pointer;
       transition: border-color 0.15s, background 0.15s;
     }
@@ -97,6 +101,11 @@
       background: rgba(56, 189, 248, 0.14);
       border-color: var(--blue);
       color: #e0f2fe;
+    }
+
+    input, select {
+      font-family: var(--mono);
+      width: 100%;
     }
 
     .status-banner {
@@ -191,11 +200,11 @@
       border: 1px solid var(--border);
       border-radius: 10px;
       padding: 12px;
-      margin-bottom: 14px;
+      margin-bottom: 12px;
     }
 
     .rwy-main {
-      font-size: 17px;
+      font-size: 16px;
       font-weight: 700;
       margin-bottom: 4px;
     }
@@ -203,6 +212,34 @@
     .rwy-sub {
       font-size: 12px;
       color: var(--muted);
+    }
+
+    .calc-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .calc-field label {
+      display: block;
+      font-size: 10.5px;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .calc-result {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 12px;
+      font-size: 12.5px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
     }
 
     .wintem-table {
@@ -304,7 +341,8 @@
     @media (max-width: 980px) {
       .grid-top,
       .grid-mid,
-      .timeline {
+      .timeline,
+      .calc-grid {
         grid-template-columns: 1fr;
       }
     }
@@ -318,7 +356,7 @@
       button, .status-banner {
         display: none !important;
       }
-      .card, .slot, .rwy-box, .metar-row, .decoded-card {
+      .card, .slot, .rwy-box, .calc-result, .metar-row, .decoded-card {
         background: #ffffff;
         border-color: #d1d5db;
         color: #111827;
@@ -368,14 +406,43 @@
       </div>
     </section>
 
-    <!-- LIGNE 2 : PISTE 08/26 & WINTEM + ÉTAT INSTANTANÉ -->
+    <!-- LIGNE 2 : PISTE 08/26 + CALCULATEUR TRAVERS + WINTEM + ÉTAT INSTANTANÉ -->
     <section class="grid-mid">
       <div class="card">
-        <p class="card-title">Piste 08/26 (LFPL) &amp; Vent / Température Altitude</p>
+        <p class="card-title">Piste 08/26 (LFPL), Calculateur Travers &amp; WINTEM</p>
         <div id="rwy-box" class="rwy-box">
           <div id="rwy-main" class="rwy-main">--</div>
           <div id="rwy-sub" class="rwy-sub">--</div>
         </div>
+
+        <!-- Calculateur interactif vent de travers -->
+        <div class="calc-grid">
+          <div class="calc-field">
+            <label for="calc-wdir">Vent (°)</label>
+            <input id="calc-wdir" type="number" min="0" max="360" step="10" value="210" />
+          </div>
+          <div class="calc-field">
+            <label for="calc-wspd">Vent (kt)</label>
+            <input id="calc-wspd" type="number" min="0" max="100" step="1" value="12" />
+          </div>
+          <div class="calc-field">
+            <label for="calc-wgst">Rafales (kt)</label>
+            <input id="calc-wgst" type="number" min="0" max="120" step="1" placeholder="--" />
+          </div>
+          <div class="calc-field">
+            <label for="calc-rwy">Piste LFPL</label>
+            <select id="calc-rwy">
+              <option value="auto" selected>Auto (08 / 26)</option>
+              <option value="080">Piste 08 (080°)</option>
+              <option value="260">Piste 26 (260°)</option>
+            </select>
+          </div>
+        </div>
+        <div id="calc-output" class="calc-result">
+          <span id="calc-summary" class="mono"><strong>Travers : -- kt</strong> • Face/Arrière : -- kt</span>
+          <span id="calc-rwy-badge" class="meta">Piste --</span>
+        </div>
+
         <div id="wintem-meta" class="meta" style="margin-bottom: 8px;">WINTEM numérique : --</div>
         <table class="wintem-table">
           <thead>
@@ -417,7 +484,6 @@
     const STATIONS_METAR = ["LFPL", "LFPM", "LFPB", "LFPO", "LFPG"];
     const STATIONS_TAF = ["LFPL", "LFPM", "LFPB", "LFPO", "LFPG"];
 
-    // Données de secours instantanées (repli automatique si hors ligne ou CORS bloqué)
     const FALLBACK_DATA = {
       generatedAt: "2026-12-15T03:30:00Z",
       metars: [
@@ -530,25 +596,67 @@
       return "UNK";
     }
 
-    function calculVentPiste(wdir, wspd, wgst = null, qfuList = [80, 260]) {
-      if (typeof wdir !== "number" || typeof wspd !== "number") return null;
-      const vref = typeof wgst === "number" && wgst > wspd ? wgst : wspd;
-      let bestQfu = qfuList[0];
-      let bestDiff = Infinity;
-      for (const q of qfuList) {
-        const diff = Math.abs(((wdir - q + 180) % 360 + 360) % 360 - 180);
-        if (diff < bestDiff) {
-          bestDiff = diff;
-          bestQfu = q;
+    function calculVentPiste(wdir, wspd, wgst = null, fixedQfu = null, qfuList = [80, 260]) {
+      if (typeof wdir !== "number" || Number.isNaN(wdir) || typeof wspd !== "number" || Number.isNaN(wspd)) {
+        return null;
+      }
+      const vref = typeof wgst === "number" && !Number.isNaN(wgst) && wgst > wspd ? wgst : wspd;
+      let chosenQfu = fixedQfu;
+      if (typeof chosenQfu !== "number") {
+        let bestDiff = Infinity;
+        for (const q of qfuList) {
+          const diff = Math.abs(((wdir - q + 180) % 360 + 360) % 360 - 180);
+          if (diff < bestDiff) {
+            bestDiff = diff;
+            chosenQfu = q;
+          }
         }
       }
-      const rad = (bestDiff * Math.PI) / 180;
+      const signedDiff = ((wdir - chosenQfu + 180) % 360 + 360) % 360 - 180;
+      const absDiff = Math.abs(signedDiff);
+      const rad = (absDiff * Math.PI) / 180;
+      const faceVal = vref * Math.cos(rad);
+      const traversVal = vref * Math.sin(rad);
+      const side = signedDiff > 0 ? "droite" : signedDiff < 0 ? "gauche" : "nul";
       return {
-        piste: String(Math.round(bestQfu / 10)).padStart(2, "0"),
-        face: (vref * Math.cos(rad)).toFixed(1),
-        travers: (vref * Math.sin(rad)).toFixed(1),
+        piste: String(Math.round(chosenQfu / 10)).padStart(2, "0"),
+        qfu: chosenQfu,
+        face: faceVal.toFixed(1),
+        isHeadwind: faceVal >= 0,
+        travers: traversVal.toFixed(1),
+        side,
         vref: Math.round(vref)
       };
+    }
+
+    function updateInteractiveCalculator() {
+      const wdirVal = parseFloat(document.getElementById("calc-wdir").value);
+      const wspdVal = parseFloat(document.getElementById("calc-wspd").value);
+      const wgstRaw = document.getElementById("calc-wgst").value;
+      const wgstVal = wgstRaw === "" ? null : parseFloat(wgstRaw);
+      const rwySel = document.getElementById("calc-rwy").value;
+      const fixedQfu = rwySel === "auto" ? null : parseInt(rwySel, 10);
+
+      const summaryEl = document.getElementById("calc-summary");
+      const badgeEl = document.getElementById("calc-rwy-badge");
+      const resBox = document.getElementById("calc-output");
+
+      const comp = calculVentPiste(wdirVal, wspdVal, wgstVal, fixedQfu);
+      if (!comp) {
+        summaryEl.innerHTML = "<strong>Travers : -- kt</strong> • Face/Arrière : -- kt";
+        badgeEl.textContent = "Entrées invalides";
+        return;
+      }
+
+      const tNum = parseFloat(comp.travers);
+      const tColor = tNum > 15 ? "var(--red)" : tNum > 10 ? "var(--amber)" : "var(--green)";
+      const faceLabel = comp.isHeadwind
+        ? `Face ${Math.abs(parseFloat(comp.face)).toFixed(1)} kt`
+        : `Arrière ${Math.abs(parseFloat(comp.face)).toFixed(1)} kt`;
+
+      resBox.style.borderColor = tColor;
+      summaryEl.innerHTML = `<span style="color:${tColor};"><strong>Travers : ${comp.travers} kt</strong> (${comp.side})</span> • <span>${faceLabel}</span> • <span class="meta">réf ${comp.vref} kt</span>`;
+      badgeEl.textContent = `Piste ${comp.piste} (${String(comp.qfu).padStart(3, "0")}°)`;
     }
 
     function formatVisKm(vis) {
@@ -682,7 +790,6 @@
         ? "Source active : AviationWeather.gov + Open-Meteo (données temps réel)"
         : `Mode repli local activé${errorMsg ? ` (${errorMsg})` : ""} — cliquez sur "Actualiser en direct" pour retenter`;
 
-      // Verdict global
       const cats = metars.map((m) => m.fltCat || "");
       const goBox = document.getElementById("go-box");
       const goLabel = document.getElementById("go-label");
@@ -710,7 +817,6 @@
         goSub.textContent = "Données METAR insuffisantes à cet instant.";
       }
 
-      // Timeline 24h
       const tlContainer = document.getElementById("timeline-24h");
       tlContainer.innerHTML = build24hSlots(tafs).map((s) => `
         <div class="slot">
@@ -719,25 +825,28 @@
         </div>
       `).join("");
 
-      // Piste 08/26 LFPL
       const lfpl = metars.find((m) => m.icaoId === "LFPL");
       const rwyMain = document.getElementById("rwy-main");
       const rwySub = document.getElementById("rwy-sub");
       if (lfpl) {
         const comp = calculVentPiste(lfpl.wdir, lfpl.wspd, lfpl.wgst);
         if (comp) {
-          rwyMain.textContent = `Piste ${comp.piste} • Travers ${comp.travers} kt • Face ${comp.face} kt`;
-          rwySub.textContent = `Vitesse de référence : ${comp.vref} kt (METAR LFPL ${extractMetarTime(lfpl.rawOb)})`;
+          rwyMain.textContent = `METAR LFPL : Piste ${comp.piste} • Travers ${comp.travers} kt • Face ${comp.face} kt`;
+          rwySub.textContent = `Vitesse de référence : ${comp.vref} kt (${extractMetarTime(lfpl.rawOb)})`;
+          if (typeof lfpl.wdir === "number") document.getElementById("calc-wdir").value = lfpl.wdir;
+          if (typeof lfpl.wspd === "number") document.getElementById("calc-wspd").value = lfpl.wspd;
+          document.getElementById("calc-wgst").value = typeof lfpl.wgst === "number" ? lfpl.wgst : "";
         } else {
-          rwyMain.textContent = "Vent surface calme / variable";
-          rwySub.textContent = `METAR LFPL : ${lfpl.rawOb || ""}`;
+          rwyMain.textContent = "METAR LFPL : Vent calme / variable";
+          rwySub.textContent = lfpl.rawOb || "";
         }
       } else {
         rwyMain.textContent = "LFPL sans METAR à cette heure";
-        rwySub.textContent = "En dehors des horaires d'observation actifs de Lognes, se référer aux terrains H24 voisins.";
+        rwySub.textContent = "Utilisez le calculateur ci-dessous pour simuler vent/rafales sur la piste 08/26.";
       }
 
-      // WINTEM
+      updateInteractiveCalculator();
+
       const wMeta = document.getElementById("wintem-meta");
       const wBody = document.getElementById("wintem-body");
       if (wintem && Array.isArray(wintem.levels)) {
@@ -759,7 +868,6 @@
         wBody.innerHTML = "";
       }
 
-      // État instantané
       const mInst = document.getElementById("metar-instant");
       mInst.innerHTML = metars.map((m) => {
         const cls = catClass(m.fltCat);
@@ -783,7 +891,6 @@
         `;
       }).join("") || `<div class="meta">Aucun METAR disponible.</div>`;
 
-      // METAR traduits
       const mDec = document.getElementById("metar-decoded");
       mDec.innerHTML = metars.map((m) => {
         const cls = catClass(m.fltCat);
@@ -796,7 +903,6 @@
         `;
       }).join("") || `<div class="meta">Aucun METAR à traduire.</div>`;
 
-      // TAF traduits
       const tDec = document.getElementById("taf-decoded");
       tDec.innerHTML = tafs.map((t) => `
         <div class="decoded-card">
@@ -885,6 +991,10 @@
 
     document.getElementById("btn-refresh").addEventListener("click", fetchLiveBriefing);
     document.getElementById("btn-pdf").addEventListener("click", () => window.print());
+    ["calc-wdir", "calc-wspd", "calc-wgst", "calc-rwy"].forEach((id) => {
+      document.getElementById(id).addEventListener("input", updateInteractiveCalculator);
+      document.getElementById(id).addEventListener("change", updateInteractiveCalculator);
+    });
 
     fetchLiveBriefing();
   </script>
