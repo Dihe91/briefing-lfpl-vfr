@@ -1945,7 +1945,6 @@
       return { temp, dew, spread, qnh };
     }
 
-    // Règles internes d'évaluation VFR / CAVOK
     function evaluateInternalVfrDecision({
       lowestCeilingFt = null,
       minVisMeters = null,
@@ -2918,8 +2917,8 @@
         lowestCeilingFt,
         minVisMeters,
         hasDangerWx: hasAnyDangerWx || cats.includes("LIFR"),
-        hasBrOrPrecip,
-        hasTrendDowngrade,
+        hasBrOrPrecip: hasAnyBrOrPrecip,
+        hasTrendDowngrade: hasAnyTrendDowngrade,
         worstSpread: worstSpreadStation ? worstSpreadStation.spread : null
       });
 
