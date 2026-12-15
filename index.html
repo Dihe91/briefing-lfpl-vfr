@@ -45,7 +45,6 @@
       overflow-x: hidden;
     }
 
-    /* Barre de progression au scroll */
     .scroll-progress {
       position: fixed;
       top: 0;
@@ -63,7 +62,6 @@
       margin: 0 auto;
     }
 
-    /* Header collant qui se compacte au scroll */
     header {
       position: sticky;
       top: 0;
@@ -121,7 +119,6 @@
       font-size: 17px;
     }
 
-    /* Rappel compact VFR + Vent/Piste visible au scroll */
     .sticky-summary {
       display: inline-flex;
       align-items: center;
@@ -248,6 +245,12 @@
       color: #fef3c7;
     }
 
+    button.pill-toggle {
+      padding: 4px 9px;
+      font-size: 11px;
+      background: var(--card-2);
+    }
+
     input[type="number"], select {
       font-family: var(--mono);
     }
@@ -300,7 +303,116 @@
       min-width: 0;
     }
 
-    /* Animations au scroll (Scroll Reveal) */
+    /* Zone 3D LFPL + Repère plafond + Fallback léger */
+    .scene3d-panel {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 11px;
+      margin-bottom: 12px;
+    }
+
+    .scene3d-viewport {
+      position: relative;
+      height: 228px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background:
+        radial-gradient(circle at 50% 25%, rgba(56, 189, 248, 0.12), transparent 65%),
+        linear-gradient(180deg, #070d19 0%, #0b1324 100%);
+      overflow: hidden;
+    }
+
+    #three-canvas-host {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .scene3d-hud-top {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      right: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      pointer-events: none;
+      z-index: 4;
+    }
+
+    .hud-tag {
+      font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 3px 7px;
+      border-radius: 6px;
+      background: rgba(7, 12, 22, 0.78);
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      color: var(--text);
+      backdrop-filter: blur(6px);
+    }
+
+    .scene3d-hud-bottom {
+      position: absolute;
+      bottom: 8px;
+      left: 8px;
+      right: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      pointer-events: none;
+      z-index: 4;
+    }
+
+    .ceiling-scale {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--mono);
+      font-size: 9.5px;
+      color: var(--muted);
+      background: rgba(7, 12, 22, 0.78);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 6px;
+      padding: 3px 7px;
+    }
+
+    .ceiling-scale span.active-ref {
+      color: var(--blue);
+      font-weight: 800;
+    }
+
+    .fallback-2d {
+      display: none;
+      width: 100%;
+      height: 100%;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+    }
+
+    .scene3d-viewport.is-fallback #three-canvas-host {
+      display: none;
+    }
+
+    .scene3d-viewport.is-fallback .fallback-2d {
+      display: flex;
+    }
+
+    .scene3d-controls {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px 10px;
+      align-items: center;
+      margin-top: 8px;
+    }
+
+    /* Animations au scroll */
     .reveal-item {
       opacity: 0;
       transform: translateY(16px);
@@ -915,6 +1027,9 @@
         gap: 10px;
         margin-bottom: 10px;
       }
+      .scene3d-viewport {
+        height: 200px;
+      }
       .timeline {
         grid-template-columns: 1fr;
         gap: 6px;
@@ -960,8 +1075,19 @@
         box-shadow: none;
         border-bottom-color: #d1d5db;
       }
-      .scroll-progress, .sticky-summary, button, a.link-btn, .status-banner, input[type="range"] {
+      .scroll-progress, .sticky-summary, button, a.link-btn, .status-banner, input[type="range"], .scene3d-controls {
         display: none !important;
+      }
+      .scene3d-viewport {
+        height: 160px;
+        background: #f8fafc;
+        border-color: #d1d5db;
+      }
+      #three-canvas-host {
+        display: none !important;
+      }
+      .fallback-2d {
+        display: flex !important;
       }
       .reveal-item {
         opacity: 1 !important;
@@ -970,7 +1096,7 @@
       .hourly-grid {
         grid-template-columns: repeat(6, minmax(0, 1fr));
       }
-      .card, .slot, .hour-tile, .rwy-box, .xwind-panel, .nav-panel, .metric-tile, .metar-row, .decoded-card, .profile-row, .icing-alert-banner, .maj-pill {
+      .card, .slot, .hour-tile, .rwy-box, .xwind-panel, .nav-panel, .metric-tile, .metar-row, .decoded-card, .profile-row, .icing-alert-banner, .maj-pill, .scene3d-panel, .hud-tag, .ceiling-scale {
         background: #ffffff;
         border-color: #d1d5db;
         color: #111827;
@@ -1020,7 +1146,7 @@
         <a class="link-btn" href="https://aviationweather.gov/sigwx/" target="_blank" rel="noopener noreferrer">SigWx AWC</a>
         <span id="source-info" class="meta" style="margin-left:2px;">LFPL sans METAR/TAF direct</span>
       </div>
-      <span class="mono" id="coords-info">LFPL 48.86°N 002.62°E • QFU 08/26</span>
+      <span class="mono" id="coords-info">LFPL 48.86°N 002.62°E • Alt 359 ft • QFU 08/26</span>
     </div>
 
     <!-- LIGNE 1 : VERDICT MAINTENANT + ÉVOLUTION 24H & FRISE HORAIRE -->
@@ -1047,12 +1173,66 @@
       </div>
     </section>
 
-    <!-- LIGNE 2 : PISTE 08/26 + CALCULATEUR TRAVERS + NAV + WINTEM + ÉTAT INSTANTANÉ -->
+    <!-- LIGNE 2 : VUE 3D LFPL / BOUSSOLE / PLAFOND + CALCULATEUR + ÉTAT INSTANTANÉ -->
     <section class="grid-mid">
       <div class="card reveal-item">
         <div class="card-header-row">
-          <p class="card-title">Piste 08/26, Calculateur Travers, NAV &amp; WINTEM</p>
+          <p class="card-title">Vue 3D LFPL, Boussole 08/26, Travers &amp; NAV</p>
+          <button id="btn-toggle-3d" class="pill-toggle" type="button">Mode : 3D</button>
         </div>
+
+        <div class="scene3d-panel">
+          <div id="scene3d-viewport" class="scene3d-viewport">
+            <div class="scene3d-hud-top">
+              <span id="hud-3d-wind" class="hud-tag">VENT ---°/--kt</span>
+              <span id="hud-3d-ceil" class="hud-tag" style="color:var(--blue);">PLAFOND REPÈRE : --</span>
+            </div>
+
+            <div id="three-canvas-host"></div>
+
+            <!-- Repli visuel léger (2D SVG) -->
+            <div id="fallback-2d" class="fallback-2d" aria-label="Schéma léger piste 08/26 et plafond">
+              <svg width="100%" height="150" viewBox="0 0 420 150" role="img">
+                <rect x="10" y="18" width="240" height="114" rx="10" fill="#0d1526" stroke="#1e2d4a" />
+                <line x1="30" y1="82" x2="230" y2="68" stroke="#38bdf8" stroke-width="8" stroke-linecap="round" opacity="0.5" />
+                <text x="234" y="66" fill="#38bdf8" font-size="10" font-weight="800">08</text>
+                <text x="18" y="88" fill="#38bdf8" font-size="10" font-weight="800">26</text>
+                <g id="fb-wind-g" transform="translate(130, 75) rotate(20)">
+                  <line x1="0" y1="-28" x2="0" y2="26" stroke="#f59e0b" stroke-width="2.5" />
+                  <polygon points="0,32 -5,21 5,21" fill="#f59e0b" />
+                </g>
+                <rect x="268" y="18" width="142" height="114" rx="10" fill="#0d1526" stroke="#1e2d4a" />
+                <line x1="286" y1="116" x2="392" y2="116" stroke="#64748b" stroke-width="2" />
+                <text x="286" y="127" fill="#94a3b8" font-size="9">SOL LFPL</text>
+                <line id="fb-ceil-line" x1="284" y1="62" x2="394" y2="62" stroke="#38bdf8" stroke-width="2.5" stroke-dasharray="4 3" />
+                <text id="fb-ceil-txt" x="286" y="42" fill="#38bdf8" font-size="10" font-weight="800">PLAFOND --</text>
+              </svg>
+            </div>
+
+            <div class="scene3d-hud-bottom">
+              <span id="hud-3d-engine" class="hud-tag" style="color:var(--muted);">3D LFPL • Scroll &amp; Vent liés</span>
+              <div class="ceiling-scale">
+                <span id="ref-tdp">1200ft TDP</span>
+                <span>•</span>
+                <span id="ref-loc">2500ft LOC</span>
+                <span>•</span>
+                <span id="ref-nav">5000ft NAV</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="scene3d-controls">
+            <div class="slider-item">
+              <label for="slider-ceil-ref">
+                <span>Repère plafond 3D (ft AGL)</span>
+                <span id="lbl-ceil-ref" class="slider-val">Auto (METAR)</span>
+              </label>
+              <input id="slider-ceil-ref" type="range" min="0" max="5000" step="100" value="0" title="0 = Auto depuis METAR, sinon altitude manuelle en pieds" />
+            </div>
+            <button id="btn-ceil-auto" type="button" style="padding:5px 8px; font-size:11px;">Auto METAR</button>
+          </div>
+        </div>
+
         <div id="rwy-box" class="rwy-box">
           <div id="rwy-main" class="rwy-main">--</div>
           <div id="rwy-sub" class="rwy-sub">--</div>
@@ -1388,6 +1568,10 @@
     let currentWintemLevels = FALLBACK_DATA.wintem.levels;
     let lastGeneratedAtIso = "";
     let latestMetarUtcInfo = null;
+    let detectedLowestCeilingFt = null;
+    let manualCeilingFt = null;
+    let forceFallback2d = false;
+    let scrollNorm = 0;
 
     // --- Scroll progress, sticky header & scroll reveal ---
     const reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -1399,10 +1583,13 @@
       if (siteHeaderEl) {
         siteHeaderEl.classList.toggle("is-scrolled", scrollY > 24);
       }
+      const docH = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+      scrollNorm = Math.min(1, Math.max(0, scrollY / docH));
       if (scrollProgressEl) {
-        const docH = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-        const pct = Math.min(100, Math.max(0, (scrollY / docH) * 100));
-        scrollProgressEl.style.width = `${pct}%`;
+        scrollProgressEl.style.width = `${scrollNorm * 100}%`;
+      }
+      if (window.Scene3DController && typeof window.Scene3DController.setScrollProgress === "function") {
+        window.Scene3DController.setScrollProgress(scrollNorm);
       }
     }
 
@@ -1472,6 +1659,68 @@
       } else {
         rwyEl.textContent = "RWY 08/26";
         windEl.textContent = `${dirStr}°/${spdStr}`;
+      }
+    }
+
+    function getActiveCeilingFt() {
+      if (typeof manualCeilingFt === "number") return manualCeilingFt;
+      return typeof detectedLowestCeilingFt === "number" ? detectedLowestCeilingFt : null;
+    }
+
+    function sync3dAndFallbackState(wdir, wspd, wgst, chosenQfu) {
+      const activeCeil = getActiveCeilingFt();
+      const hudWind = document.getElementById("hud-3d-wind");
+      const hudCeil = document.getElementById("hud-3d-ceil");
+      const lblCeil = document.getElementById("lbl-ceil-ref");
+
+      const dirStr = String(wdir).padStart(3, "0");
+      const spdStr = wgst ? `${wspd}G${wgst}kt` : `${wspd}kt`;
+      if (hudWind) hudWind.textContent = `VENT ${dirStr}°/${spdStr} • QFU ${String(Math.round(chosenQfu / 10)).padStart(2, "0")}`;
+
+      const ceilText = activeCeil !== null ? `${activeCeil} ft` : "CAVOK / >=5000 ft";
+      if (hudCeil) hudCeil.textContent = `PLAFOND REPÈRE : ${ceilText}`;
+      if (lblCeil) {
+        lblCeil.textContent = manualCeilingFt !== null ? `${manualCeilingFt} ft (Manuel)` : "Auto (METAR)";
+      }
+
+      const refTdp = document.getElementById("ref-tdp");
+      const refLoc = document.getElementById("ref-loc");
+      const refNav = document.getElementById("ref-nav");
+      [refTdp, refLoc, refNav].forEach((el) => el && el.classList.remove("active-ref"));
+      if (activeCeil !== null && activeCeil < 1600 && refTdp) refTdp.classList.add("active-ref");
+      else if (activeCeil !== null && activeCeil < 3500 && refLoc) refLoc.classList.add("active-ref");
+      else if (refNav) refNav.classList.add("active-ref");
+
+      const fbWindG = document.getElementById("fb-wind-g");
+      if (fbWindG) {
+        const flowDeg = (wdir + 180) % 360;
+        fbWindG.setAttribute("transform", `translate(130, 75) rotate(${flowDeg})`);
+      }
+      const fbCeilLine = document.getElementById("fb-ceil-line");
+      const fbCeilTxt = document.getElementById("fb-ceil-txt");
+      if (fbCeilLine && fbCeilTxt) {
+        const clampedFt = activeCeil === null ? 5000 : Math.max(200, Math.min(5000, activeCeil));
+        const yPos = 112 - (clampedFt / 5000) * 78;
+        fbCeilLine.setAttribute("y1", yPos.toFixed(1));
+        fbCeilLine.setAttribute("y2", yPos.toFixed(1));
+        const ceilColor = activeCeil !== null && activeCeil < 1200
+          ? "#ef4444"
+          : activeCeil !== null && activeCeil < 2500
+          ? "#f59e0b"
+          : "#38bdf8";
+        fbCeilLine.setAttribute("stroke", ceilColor);
+        fbCeilTxt.setAttribute("fill", ceilColor);
+        fbCeilTxt.textContent = `PLAFOND ${ceilText}`;
+      }
+
+      if (window.Scene3DController && typeof window.Scene3DController.updateTelemetry === "function") {
+        window.Scene3DController.updateTelemetry({
+          wdir,
+          wspd,
+          wgst,
+          chosenQfu,
+          ceilingFt: activeCeil
+        });
       }
     }
 
@@ -1587,20 +1836,34 @@
 
     function extractCeilingFt(rawOb = "", clouds = []) {
       const upperAll = (rawOb || "").toUpperCase();
-      if (upperAll.includes("CAVOK")) return { ft: null, cover: null, label: "CAVOK (>=5000 ft)" };
+      if (upperAll.includes("CAVOK")) {
+        return { ft: null, cover: null, label: "CAVOK (>=5000 ft)" };
+      }
 
-      const mainPart = upperAll.split(/\b(?:TEMPO|BECMG)\b/)[0];
-      const matches = [...mainPart.matchAll(/\b(FEW|SCT|BKN|OVC|VV)(\d{3})\b/g)];
-      const ceilingMatches = matches
-        .filter((m) => ["BKN", "OVC", "VV"].includes(m[1]))
+      const segments = upperAll.split(/\b(TEMPO|BECMG)\b/);
+      const mainPart = segments[0] || "";
+      const trendPart = segments.slice(1).join(" ");
+
+      const mainLayers = [...mainPart.matchAll(/\b(FEW|SCT|BKN|OVC|VV)(\d{3})\b/g)]
         .map((m) => ({ cover: m[1], ft: parseInt(m[2], 10) * 100 }));
 
+      const trendCeilings = [...trendPart.matchAll(/\b(BKN|OVC|VV)(\d{3})\b/g)]
+        .map((m) => ({ cover: m[1], ft: parseInt(m[2], 10) * 100 }))
+        .sort((a, b) => a.ft - b.ft);
+
+      const trendSuffix = trendCeilings.length
+        ? ` • TEMPO ${trendCeilings[0].cover} ${trendCeilings[0].ft} ft`
+        : "";
+
+      const ceilingMatches = mainLayers
+        .filter((m) => ["BKN", "OVC", "VV"].includes(m.cover))
+        .sort((a, b) => a.ft - b.ft);
+
       if (ceilingMatches.length) {
-        ceilingMatches.sort((a, b) => a.ft - b.ft);
         return {
           ft: ceilingMatches[0].ft,
           cover: ceilingMatches[0].cover,
-          label: `Plafond ${ceilingMatches[0].ft} ft (${ceilingMatches[0].cover})`
+          label: `Plafond ${ceilingMatches[0].ft} ft (${ceilingMatches[0].cover})${trendSuffix}`
         };
       }
 
@@ -1612,16 +1875,38 @@
           return {
             ft: cList[0].base,
             cover: cList[0].cover,
-            label: `Plafond ${cList[0].base} ft (${cList[0].cover})`
+            label: `Plafond ${cList[0].base} ft (${cList[0].cover})${trendSuffix}`
           };
         }
       }
 
-      if (mainPart.includes("NSC") || mainPart.includes("SKC")) {
-        return { ft: null, cover: null, label: "Pas de plafond (<5000 ft)" };
+      if (mainLayers.length) {
+        mainLayers.sort((a, b) => a.ft - b.ft);
+        return {
+          ft: null,
+          cover: null,
+          label: `Pas de plafond (${mainLayers[0].cover} ${mainLayers[0].ft} ft)${trendSuffix}`
+        };
       }
 
-      return { ft: null, cover: null, label: "Plafond N/A" };
+      if (Array.isArray(clouds) && clouds.length) {
+        const anyCloud = clouds
+          .filter((c) => typeof c.base === "number")
+          .sort((a, b) => a.base - b.base);
+        if (anyCloud.length) {
+          return {
+            ft: null,
+            cover: null,
+            label: `Pas de plafond (${anyCloud[0].cover} ${anyCloud[0].base} ft)${trendSuffix}`
+          };
+        }
+      }
+
+      return {
+        ft: null,
+        cover: null,
+        label: `Pas de plafond (<5000 ft)${trendSuffix}`
+      };
     }
 
     function formatVisibilityFull(visib, rawOb = "") {
@@ -1869,6 +2154,7 @@
       }
 
       updateStickySummaryWind(wdir, wspd, wgst, comp, xLimit);
+      sync3dAndFallbackState(wdir, wspd, wgst, comp ? comp.qfu : 80);
 
       const modified = markAsSimulated && isModifiedFromLive();
       const badge = document.getElementById("xwind-mode-badge");
@@ -1938,12 +2224,30 @@
       }
     }
 
+    function parseCloudsList(chunk = "") {
+      const clouds = [];
+      const clRegex = /\b(FEW|SCT|BKN|OVC|VV)(\d{3})(CB|TCU)?\b/g;
+      let mCl;
+      while ((mCl = clRegex.exec(chunk)) !== null) {
+        const [, cov, hStr, conv] = mCl;
+        const ft = parseInt(hStr, 10) * 100;
+        const lbl = CLOUD_LABELS[cov] || cov;
+        clouds.push(`${lbl} à ${ft} ft${conv ? ` (${conv})` : ""}`);
+      }
+      return clouds;
+    }
+
     function traduireMessage(rawText) {
       if (!rawText) return "Message indisponible.";
       const txt = rawText.toUpperCase();
+      const isMetar = txt.trimStart().startsWith("METAR") || txt.trimStart().startsWith("SPECI");
+      const segments = isMetar ? txt.split(/\b(TEMPO|BECMG)\b/) : [txt];
+      const mainChunk = segments[0] || txt;
+      const trendChunk = isMetar ? segments.slice(1).join(" ").trim() : "";
+
       const parts = [];
 
-      const mWind = txt.match(/\b(VRB|\d{3})(\d{2,3})(?:G(\d{2,3}))?KT\b/);
+      const mWind = mainChunk.match(/\b(VRB|\d{3})(\d{2,3})(?:G(\d{2,3}))?KT\b/);
       if (mWind) {
         const [, dRaw, sRaw, gRaw] = mWind;
         let w = dRaw === "VRB" ? "Vent variable" : `Vent du ${dRaw.padStart(3, "0")}°`;
@@ -1952,10 +2256,10 @@
         parts.push(w);
       }
 
-      if (txt.includes("CAVOK")) {
+      if (mainChunk.includes("CAVOK")) {
         parts.push("Visibilité >= 10 km, pas de nuage < 5000 ft");
       } else {
-        const mVis = txt.match(/\b(9999|P?\d{4})\b/);
+        const mVis = mainChunk.match(/\b(9999|P?\d{4})\b/);
         if (mVis) {
           const v = mVis[1];
           if (v === "9999") parts.push("Visi >= 10 km (9999 m)");
@@ -1967,7 +2271,7 @@
       const wxFound = [];
       const wxRegex = /\b(\+|-|VC|MI|PR|BC|DR|BL|SH|TS|FZ)?(DZ|RA|SN|SG|PL|GR|GS|UP|BR|FG|FU|VA|DU|SA|HZ|PY|PO|SQ|FC)\b/g;
       let mWx;
-      while ((mWx = wxRegex.exec(txt)) !== null) {
+      while ((mWx = wxRegex.exec(mainChunk)) !== null) {
         const [, intens, phen] = mWx;
         const baseLbl = WX_LABELS[phen] || phen;
         let prefix = "";
@@ -1984,22 +2288,20 @@
         parts.push(`Phénomènes : ${wxFound.join(", ")}`);
       }
 
-      const clouds = [];
-      const clRegex = /\b(FEW|SCT|BKN|OVC|VV)(\d{3})(CB|TCU)?\b/g;
-      let mCl;
-      while ((mCl = clRegex.exec(txt)) !== null) {
-        const [, cov, hStr, conv] = mCl;
-        const ft = parseInt(hStr, 10) * 100;
-        const lbl = CLOUD_LABELS[cov] || cov;
-        clouds.push(`${lbl} à ${ft} ft${conv ? ` (${conv})` : ""}`);
-      }
+      const clouds = parseCloudsList(mainChunk);
       if (clouds.length) {
         parts.push(`Ciel : ${clouds.slice(0, 4).join(" / ")}`);
       }
 
-      const tdInfo = extractTempDewpointQnh(txt);
+      const tdInfo = extractTempDewpointQnh(mainChunk);
       if (tdInfo.temp !== null && tdInfo.dew !== null) {
         parts.push(`T° ${tdInfo.temp}°C / Td ${tdInfo.dew}°C (Δ ${tdInfo.spread}°C)`);
+      }
+
+      if (trendChunk) {
+        const trendClouds = parseCloudsList(trendChunk);
+        const trendLabel = trendChunk.startsWith("BECMG") ? "BECMG" : "TEMPO";
+        parts.push(`Tendance ${trendLabel} : ${trendClouds.length ? trendClouds.join(" / ") : trendChunk}`);
       }
 
       return parts.join(" • ") || "Voir message brut.";
@@ -2035,32 +2337,6 @@
       return items.slice(0, 5);
     }
 
-    function build24hSlots(tafs) {
-      const joined = (tafs || []).map((t) => t.rawTAF || "").join(" ");
-      const lowCeil = ["BKN002", "OVC004", "BKN006", "BKN008", "BKN010", "BKN012"].some((c) => joined.includes(c));
-      const mist = joined.includes("BR") || joined.includes("FG");
-
-      return [
-        {
-          slot: "MATIN (00–12Z)",
-          cls: lowCeil ? "t-MVFR" : "t-VFR",
-          text: `Plafonds bas / brume possibles (TEMPO 600–1200 ft${mist ? ", 4000m BR / 400 ft" : ""}).`
-        },
-        {
-          slot: "JOURNÉE (12–17Z)",
-          cls: "t-VFR",
-          text: "Base autour de 3 000 ft (BKN030), créneau le plus favorable à confirmer sur TEMSI."
-        },
-        {
-          slot: "SOIR / NUIT (17–24Z)",
-          cls: lowCeil ? "t-MVFR" : "t-VFR",
-          text: lowCeil
-            ? "Reprise possible de nuages bas en soirée (TEMPO 800–1400 ft)."
-            : "Évolution à suivre selon TAF."
-        }
-      ];
-    }
-
     function classifyHourlyVfr(h) {
       const ceil = typeof h.ceil_ft === "number" ? h.ceil_ft : null;
       const spread = typeof h.spread === "number" ? h.spread : null;
@@ -2073,6 +2349,92 @@
         return { code: "MVFR", tileClass: "hour-mvfr", badgeClass: "hour-cat-mvfr" };
       }
       return { code: "VFR", tileClass: "hour-vfr", badgeClass: "hour-cat-vfr" };
+    }
+
+    function build24hSlots(tafs = [], hourly24 = []) {
+      const joinedTaf = (tafs || []).map((t) => t.rawTAF || "").join(" ");
+      const hasLowTaf = ["BKN002", "OVC004", "BKN006", "BKN008", "BKN010", "BKN012"].some((c) => joinedTaf.includes(c));
+      const hasMistTaf = joinedTaf.includes("BR") || joinedTaf.includes("FG");
+
+      function summarizeHours(hoursList, fallbackTitle, fallbackCls, fallbackText) {
+        if (!Array.isArray(hoursList) || !hoursList.length) {
+          return { slot: fallbackTitle, cls: fallbackCls, text: fallbackText };
+        }
+        const ceils = hoursList.map((h) => h.ceil_ft).filter((v) => typeof v === "number");
+        const minCeil = ceils.length ? Math.min(...ceils) : null;
+        const maxCeil = ceils.length ? Math.max(...ceils) : null;
+        const spreads = hoursList.map((h) => h.spread).filter((v) => typeof v === "number");
+        const minSpread = spreads.length ? Math.min(...spreads) : null;
+
+        const cats = hoursList.map((h) => classifyHourlyVfr(h).code);
+        let cls = "t-VFR";
+        if (cats.includes("IFR")) cls = "t-IFR";
+        else if (cats.includes("MVFR")) cls = "t-MVFR";
+
+        const ceilStr =
+          minCeil !== null && maxCeil !== null
+            ? (minCeil === maxCeil ? `plafond ~${minCeil} ft` : `plafonds ${minCeil}–${maxCeil} ft`)
+            : "base nuageuse à confirmer";
+
+        const humStr =
+          minSpread !== null && minSpread <= 2
+            ? ` • écart T-Td faible (${minSpread.toFixed(1)}°C, risque brume/giv.)`
+            : "";
+
+        return {
+          slot: fallbackTitle,
+          cls,
+          text: `${ceilStr.charAt(0).toUpperCase() + ceilStr.slice(1)}${humStr}.`
+        };
+      }
+
+      const nowUtcHour = new Date().getUTCHours();
+
+      const nightHours = hourly24.filter((h) => {
+        const hh = parseInt((h.time || "").slice(11, 13), 10);
+        return !Number.isNaN(hh) && (hh >= 18 || hh < 6);
+      });
+      const morningHours = hourly24.filter((h) => {
+        const hh = parseInt((h.time || "").slice(11, 13), 10);
+        return !Number.isNaN(hh) && hh >= 6 && hh < 12;
+      });
+      const afternoonHours = hourly24.filter((h) => {
+        const hh = parseInt((h.time || "").slice(11, 13), 10);
+        return !Number.isNaN(hh) && hh >= 12 && hh < 18;
+      });
+
+      const slotNight = summarizeHours(
+        nightHours,
+        "SOIR / NUIT (18–06Z)",
+        hasLowTaf ? "t-MVFR" : "t-VFR",
+        hasLowTaf
+          ? `Nuages bas / brume possibles (${hasMistTaf ? "BR/FG et " : ""}TEMPO TAF).`
+          : "Conditions nocturnes à surveiller."
+      );
+
+      const slotMorning = summarizeHours(
+        morningHours,
+        "MATIN (06–12Z)",
+        hasLowTaf ? "t-MVFR" : "t-VFR",
+        hasLowTaf
+          ? "Créneaux TEMPO / nuages bas matinaux possibles selon TAF."
+          : "Évolution matinale à confirmer sur TAF / TEMSI."
+      );
+
+      const slotAfternoon = summarizeHours(
+        afternoonHours,
+        "APRÈS-MIDI (12–18Z)",
+        "t-VFR",
+        "Évolution diurne à confirmer sur TAF et TEMSI."
+      );
+
+      if (nowUtcHour >= 18 || nowUtcHour < 6) {
+        return [slotNight, slotMorning, slotAfternoon];
+      }
+      if (nowUtcHour < 12) {
+        return [slotMorning, slotAfternoon, slotNight];
+      }
+      return [slotAfternoon, slotNight, slotMorning];
     }
 
     function renderHourlyStrip(hourly24 = []) {
@@ -2158,6 +2520,8 @@
         }
       }
 
+      detectedLowestCeilingFt = lowestCeilingFt;
+
       const cats = metars.map((m) => m.fltCat || "");
       const goBox = document.getElementById("go-box");
       const goLabel = document.getElementById("go-label");
@@ -2228,7 +2592,7 @@
       `).join("");
 
       const tlContainer = document.getElementById("timeline-24h");
-      tlContainer.innerHTML = build24hSlots(tafs).map((s) => `
+      tlContainer.innerHTML = build24hSlots(tafs, hourly24).map((s) => `
         <div class="slot">
           <div class="slot-head ${s.cls}">${s.slot}</div>
           <div class="slot-body">${s.text}</div>
@@ -2436,6 +2800,21 @@
       }
     }
 
+    function setFallbackMode(useFallback, reasonText = "") {
+      forceFallback2d = useFallback;
+      const vp = document.getElementById("scene3d-viewport");
+      const btn = document.getElementById("btn-toggle-3d");
+      const eng = document.getElementById("hud-3d-engine");
+      if (vp) vp.classList.toggle("is-fallback", useFallback);
+      if (btn) btn.textContent = useFallback ? "Mode : 2D léger" : "Mode : 3D";
+      if (eng) {
+        eng.textContent = useFallback
+          ? (reasonText || "Fallback 2D léger actif")
+          : "3D LFPL • Scroll & Vent liés";
+      }
+      syncCalculatorUI(false);
+    }
+
     initScrollReveal();
     updateScrollChrome();
     updateClocks();
@@ -2445,6 +2824,22 @@
     document.getElementById("btn-pdf").addEventListener("click", () => window.print());
     document.getElementById("btn-reset-wind").addEventListener("click", () => {
       applyWindSnapshotToControls(liveWindSnapshot);
+    });
+
+    document.getElementById("btn-toggle-3d").addEventListener("click", () => {
+      setFallbackMode(!forceFallback2d, "Basculé en 2D léger");
+    });
+
+    document.getElementById("slider-ceil-ref").addEventListener("input", (e) => {
+      const val = parseInt(e.target.value, 10);
+      manualCeilingFt = val > 0 ? val : null;
+      syncCalculatorUI(false);
+    });
+
+    document.getElementById("btn-ceil-auto").addEventListener("click", () => {
+      manualCeilingFt = null;
+      document.getElementById("slider-ceil-ref").value = 0;
+      syncCalculatorUI(false);
     });
 
     ["slider-wdir", "slider-wspd", "slider-wgst", "sel-rwy"].forEach((id) => {
@@ -2459,6 +2854,196 @@
     });
 
     fetchLiveBriefing();
+  </script>
+
+  <!-- Scène 3D légère (Three.js) avec repli automatique en 2D si WebGL indisponible -->
+  <script type="module">
+    import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js";
+
+    const host = document.getElementById("three-canvas-host");
+    const vp = document.getElementById("scene3d-viewport");
+
+    function hasWebGL() {
+      try {
+        const c = document.createElement("canvas");
+        return Boolean(c.getContext("webgl2") || c.getContext("webgl"));
+      } catch (_) {
+        return false;
+      }
+    }
+
+    if (!host || !hasWebGL()) {
+      window.setFallbackMode(true, "WebGL indisponible • Repli 2D");
+    } else {
+      const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "low-power" });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      host.innerHTML = "";
+      host.appendChild(renderer.domElement);
+
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(42, 2, 0.1, 100);
+      camera.position.set(0, 5.4, 7.6);
+      camera.lookAt(0, 0.4, 0);
+
+      scene.add(new THREE.AmbientLight(0xdbeafe, 0.9));
+      const dirLight = new THREE.DirectionalLight(0x38bdf8, 1.3);
+      dirLight.position.set(4, 9, 5);
+      scene.add(dirLight);
+      const amberLight = new THREE.PointLight(0xf59e0b, 1.1, 18);
+      amberLight.position.set(-3, 3, 3);
+      scene.add(amberLight);
+
+      const baseGroup = new THREE.Group();
+      scene.add(baseGroup);
+
+      const plateMesh = new THREE.Mesh(
+        new THREE.CylinderGeometry(3.4, 3.55, 0.18, 48),
+        new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.35, roughness: 0.65 })
+      );
+      plateMesh.position.y = -0.09;
+      baseGroup.add(plateMesh);
+
+      const ringMesh = new THREE.Mesh(
+        new THREE.RingGeometry(3.15, 3.24, 64),
+        new THREE.MeshBasicMaterial({ color: 0x1e2d4a, side: THREE.DoubleSide })
+      );
+      ringMesh.rotation.x = -Math.PI / 2;
+      ringMesh.position.y = 0.01;
+      baseGroup.add(ringMesh);
+
+      const runwayGroup = new THREE.Group();
+      runwayGroup.rotation.y = THREE.MathUtils.degToRad(-10);
+      baseGroup.add(runwayGroup);
+
+      const rwyStrip = new THREE.Mesh(
+        new THREE.BoxGeometry(4.4, 0.03, 0.46),
+        new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.8 })
+      );
+      rwyStrip.position.y = 0.02;
+      runwayGroup.add(rwyStrip);
+
+      const centerMat = new THREE.MeshBasicMaterial({ color: 0xe2e8f0 });
+      for (let x = -1.7; x <= 1.7; x += 0.56) {
+        const dash = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.035, 0.05), centerMat);
+        dash.position.set(x, 0.025, 0);
+        runwayGroup.add(dash);
+      }
+
+      const qfu08Marker = new THREE.Mesh(
+        new THREE.BoxGeometry(0.18, 0.06, 0.54),
+        new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
+      );
+      qfu08Marker.position.set(2.1, 0.035, 0);
+      runwayGroup.add(qfu08Marker);
+
+      const qfu26Marker = new THREE.Mesh(
+        new THREE.BoxGeometry(0.18, 0.06, 0.54),
+        new THREE.MeshBasicMaterial({ color: 0x64748b })
+      );
+      qfu26Marker.position.set(-2.1, 0.035, 0);
+      runwayGroup.add(qfu26Marker);
+
+      const windPivot = new THREE.Group();
+      windPivot.position.set(0, 0.35, 0);
+      baseGroup.add(windPivot);
+
+      const shaft = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.045, 0.045, 2.2, 12),
+        new THREE.MeshBasicMaterial({ color: 0xf59e0b })
+      );
+      shaft.rotation.x = Math.PI / 2;
+      windPivot.add(shaft);
+
+      const cone = new THREE.Mesh(
+        new THREE.ConeGeometry(0.16, 0.36, 14),
+        new THREE.MeshBasicMaterial({ color: 0xf59e0b })
+      );
+      cone.rotation.x = Math.PI / 2;
+      cone.position.z = 1.2;
+      windPivot.add(cone);
+
+      const ceilingPlane = new THREE.Mesh(
+        new THREE.CylinderGeometry(2.55, 2.55, 0.02, 36, 1, true),
+        new THREE.MeshBasicMaterial({
+          color: 0x38bdf8,
+          transparent: true,
+          opacity: 0.24,
+          side: THREE.DoubleSide
+        })
+      );
+      ceilingPlane.position.y = 1.3;
+      scene.add(ceilingPlane);
+
+      const ceilingRing = new THREE.Mesh(
+        new THREE.RingGeometry(2.5, 2.56, 48),
+        new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide })
+      );
+      ceilingRing.rotation.x = Math.PI / 2;
+      ceilingRing.position.y = 1.3;
+      scene.add(ceilingRing);
+
+      let targetWindRotY = THREE.MathUtils.degToRad(20);
+      let targetCeilY = 1.3;
+      let targetCeilColor = 0x38bdf8;
+      let scrollFactor = 0;
+
+      function resize() {
+        if (!host || vp.classList.contains("is-fallback")) return;
+        const w = host.clientWidth || 320;
+        const h = host.clientHeight || 220;
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        renderer.setSize(w, h, false);
+      }
+      window.addEventListener("resize", resize, { passive: true });
+      resize();
+
+      window.Scene3DController = {
+        updateTelemetry({ wdir, wspd, chosenQfu, ceilingFt }) {
+          const flowDeg = (wdir + 180) % 360;
+          targetWindRotY = THREE.MathUtils.degToRad(flowDeg);
+
+          const scaleFactor = 0.75 + Math.min(1.4, (wspd || 5) / 16);
+          windPivot.scale.set(1, 1, scaleFactor);
+
+          qfu08Marker.material.color.setHex(chosenQfu === 80 ? 0x38bdf8 : 0x475569);
+          qfu26Marker.material.color.setHex(chosenQfu === 260 ? 0x38bdf8 : 0x475569);
+
+          const clampedFt = ceilingFt === null ? 5000 : Math.max(200, Math.min(5000, ceilingFt));
+          targetCeilY = 0.35 + (clampedFt / 5000) * 2.45;
+          targetCeilColor = ceilingFt !== null && ceilingFt < 1200
+            ? 0xef4444
+            : ceilingFt !== null && ceilingFt < 2500
+            ? 0xf59e0b
+            : 0x38bdf8;
+
+          ceilingPlane.material.color.setHex(targetCeilColor);
+          ceilingRing.material.color.setHex(targetCeilColor);
+        },
+        setScrollProgress(p) {
+          scrollFactor = p;
+        }
+      };
+
+      function animate() {
+        requestAnimationFrame(animate);
+        if (vp.classList.contains("is-fallback")) return;
+
+        windPivot.rotation.y = THREE.MathUtils.lerp(windPivot.rotation.y, targetWindRotY, 0.12);
+        ceilingPlane.position.y = THREE.MathUtils.lerp(ceilingPlane.position.y, targetCeilY, 0.12);
+        ceilingRing.position.y = ceilingPlane.position.y;
+
+        const camAngle = -0.35 + scrollFactor * 0.7;
+        const camY = 5.4 - scrollFactor * 1.4;
+        camera.position.x = Math.sin(camAngle) * 7.8;
+        camera.position.z = Math.cos(camAngle) * 7.8;
+        camera.position.y = camY;
+        camera.lookAt(0, 0.55, 0);
+
+        renderer.render(scene, camera);
+      }
+      animate();
+    }
   </script>
 </body>
 </html>
