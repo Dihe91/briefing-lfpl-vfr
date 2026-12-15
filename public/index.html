@@ -303,7 +303,6 @@
       min-width: 0;
     }
 
-    /* Zone 3D LFPL + Repère plafond + Fallback léger */
     .scene3d-panel {
       background: var(--card-2);
       border: 1px solid var(--border);
@@ -1162,7 +1161,6 @@
       <span class="mono" id="coords-info">LFPL 48.86°N 002.62°E • Alt 359 ft • QFU 08/26</span>
     </div>
 
-    <!-- LIGNE 1 : VERDICT MAINTENANT + ÉVOLUTION 24H & FRISE HORAIRE -->
     <section class="grid-top">
       <div class="card reveal-item">
         <div class="card-header-row">
@@ -1179,14 +1177,13 @@
 
       <div class="card reveal-item">
         <div class="card-header-row">
-          <p class="card-title">Évolution sur 24h (Synthèse TAF &amp; Frise Horaire)</p>
+          <p class="card-title">Évolution sur 24h (Synthèse Modèle &amp; Frise Horaire)</p>
         </div>
         <div id="timeline-24h" class="timeline"></div>
         <div id="hourly-strip" class="hourly-grid"></div>
       </div>
     </section>
 
-    <!-- LIGNE 2 : VUE 3D LFPL / BOUSSOLE / PLAFOND + CALCULATEUR + ÉTAT INSTANTANÉ -->
     <section class="grid-mid">
       <div class="card reveal-item">
         <div class="card-header-row">
@@ -1203,7 +1200,6 @@
 
             <div id="three-canvas-host"></div>
 
-            <!-- Repli visuel léger (2D SVG) -->
             <div id="fallback-2d" class="fallback-2d" aria-label="Schéma léger piste 08/26 et plafond">
               <svg width="100%" height="150" viewBox="0 0 420 150" role="img">
                 <rect x="10" y="18" width="240" height="114" rx="10" fill="#0d1526" stroke="#1e2d4a" />
@@ -1240,13 +1236,13 @@
                 <span>Repère plafond 3D (ft AGL)</span>
                 <span id="lbl-ceil-ref" class="slider-val">Auto (METAR)</span>
               </label>
-              <input id="slider-ceil-ref" type="range" min="0" max="5000" step="100" value="0" title="0 = Auto depuis METAR, sinon altitude manuelle en pieds" />
+              <input id="slider-ceil-ref" type="range" min="0" max="5000" step="100" value="0" title="0 = Auto depuis METAR, sinon simulation visuelle en pieds" />
             </div>
             <button id="btn-ceil-auto" type="button" style="padding:5px 8px; font-size:11px;">Auto METAR</button>
           </div>
 
           <div class="scene3d-legend">
-            <strong>Lecture 3D :</strong> piste <code>08/26</code> (repère bleu sur le QFU retenu), flèche <strong>ambre</strong> = sens de déplacement du vent, disque <strong>horizontal</strong> = hauteur relative du plafond (rouge &lt; 1 200 ft, ambre &lt; 2 500 ft, bleu ≥ 2 500 ft).
+            <strong>Lecture 3D :</strong> piste <code>08/26</code> (repère bleu sur le QFU retenu), flèche <strong>ambre</strong> = sens de déplacement du vent, disque <strong>horizontal</strong> = repère visuel de plafond (rouge &lt; 1 200 ft, ambre &lt; 2 500 ft, bleu ≥ 2 500 ft).
           </div>
         </div>
 
@@ -1255,7 +1251,6 @@
           <div id="rwy-sub" class="rwy-sub">--</div>
         </div>
 
-        <!-- Calculateur interactif vent de travers -->
         <div class="xwind-panel">
           <div class="panel-header">
             <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
@@ -1358,7 +1353,6 @@
           </div>
         </div>
 
-        <!-- Module Cap / Dérive / Vitesse sol / Temps estimé -->
         <div class="nav-panel">
           <div class="panel-header">
             <strong style="font-size:12.5px;">Cap, Dérive, GS &amp; ETE (WINTEM)</strong>
@@ -1405,7 +1399,6 @@
           </div>
         </div>
 
-        <!-- Tableau WINTEM -->
         <div id="wintem-meta" class="meta" style="margin-bottom: 6px;">WINTEM numérique : --</div>
         <table class="wintem-table">
           <thead>
@@ -1427,7 +1420,6 @@
       </div>
     </section>
 
-    <!-- LIGNE 3 : DÉCODAGE EXPRESS METAR & TAF EN FRANÇAIS -->
     <section class="grid-mid">
       <div class="card reveal-item">
         <div class="card-header-row">
@@ -1438,7 +1430,7 @@
 
       <div class="card reveal-item">
         <div class="card-header-row">
-          <p class="card-title">TAF Voisins — Tendances &amp; Créneaux TEMPO / PROB</p>
+          <p class="card-title">TAF Voisins — Base &amp; Créneaux TEMPO / PROB</p>
         </div>
         <div id="taf-decoded"></div>
       </div>
@@ -1454,101 +1446,73 @@
     const STATIONS_TAF = ["LFPL", "LFPM", "LFPB", "LFPO", "LFPG"];
 
     const FALLBACK_DATA = {
-      generatedAt: "2026-12-15T03:30:00Z",
+      generatedAt: "2026-12-15T18:30:00Z",
       metars: [
         {
           icaoId: "LFPB",
           fltCat: "VFR",
           wdir: 190,
-          wspd: 5,
-          wgst: null,
-          visib: "6+",
-          clouds: [
-            { cover: "SCT", base: 1200 },
-            { cover: "SCT", base: 2600 },
-            { cover: "OVC", base: 3100 }
-          ],
-          rawOb: "METAR LFPB 150330Z AUTO 19005KT 9999 SCT012 SCT026 OVC031 11/09 Q1028"
-        },
-        {
-          icaoId: "LFPG",
-          fltCat: "MVFR",
-          wdir: 190,
-          wspd: 8,
-          wgst: null,
-          visib: "6+",
-          clouds: [
-            { cover: "FEW", base: 1200 },
-            { cover: "BKN", base: 2900 }
-          ],
-          rawOb: "METAR LFPG 150330Z 19008KT 9999 FEW012 BKN029 10/09 Q1028 NOSIG"
-        },
-        {
-          icaoId: "LFPM",
-          fltCat: "MVFR",
-          wdir: 210,
-          wspd: 8,
-          wgst: null,
-          visib: 5.6,
-          clouds: [
-            { cover: "BKN", base: 600 },
-            { cover: "BKN", base: 900 },
-            { cover: "BKN", base: 2100 }
-          ],
-          rawOb: "METAR LFPM 150330Z AUTO 21008KT 9000 BKN006 BKN009 BKN021 10/10 Q1029"
-        },
-        {
-          icaoId: "LFPO",
-          fltCat: "IFR",
-          wdir: 190,
           wspd: 6,
           wgst: null,
           visib: "6+",
-          clouds: [
-            { cover: "SCT", base: 700 },
-            { cover: "SCT", base: 1700 },
-            { cover: "OVC", base: 2700 }
-          ],
-          rawOb: "METAR LFPO 150330Z AUTO 19006KT 9999 SCT007 SCT017 OVC027 10/10 Q1028"
+          clouds: [{ cover: "FEW", base: 1300 }, { cover: "OVC", base: 5000 }],
+          rawOb: "METAR LFPB 151830Z AUTO 19006KT 9999 FEW013 OVC050 11/09 Q1027 TEMPO BKN009"
+        },
+        {
+          icaoId: "LFPG",
+          fltCat: "VFR",
+          wdir: 190,
+          wspd: 9,
+          wgst: null,
+          visib: "6+",
+          clouds: [{ cover: "BKN", base: 4800 }],
+          rawOb: "METAR LFPG 151830Z 19009KT 9999 BKN048 10/09 Q1027 NOSIG"
+        },
+        {
+          icaoId: "LFPM",
+          fltCat: "VFR",
+          wdir: 180,
+          wspd: 6,
+          wgst: null,
+          visib: "6+",
+          clouds: [{ cover: "OVC", base: 4500 }],
+          rawOb: "METAR LFPM 151830Z AUTO 18006KT 9999 OVC045 09/09 Q1027"
+        },
+        {
+          icaoId: "LFPO",
+          fltCat: "VFR",
+          wdir: 210,
+          wspd: 5,
+          wgst: null,
+          visib: "6+",
+          clouds: [],
+          rawOb: "METAR LFPO 151830Z 21005KT 160V240 CAVOK 10/09 Q1027 NOSIG"
         }
       ],
       tafs: [
         {
           icaoId: "LFPB",
-          rawTAF: "TAF LFPB 142300Z 1500/1524 21010KT 9999 BKN030 PROB30 TEMPO 1500/1503 BKN010 PROB30 TEMPO 1507/1509 BKN008 PROB30 TEMPO 1517/1519 BKN010 PROB30 TEMPO 1521/1523 BKN014"
+          rawTAF: "TAF LFPB 151700Z 1518/1618 22008KT 9999 BKN030 BECMG 1518/1520 BKN014 TEMPO 1518/1522 BKN009"
         },
         {
           icaoId: "LFPG",
-          rawTAF: "TAF LFPG 142300Z 1500/1606 21010KT 9999 BKN030 TX11/1515Z TN07/1606Z PROB30 TEMPO 1500/1503 BKN008 PROB30 TEMPO 1507/1509 BKN006 PROB30 TEMPO 1517/1519 BKN008 PROB30 TEMPO 1521/1523 BKN012"
+          rawTAF: "TAF LFPG 151700Z 1518/1624 22008KT 9999 BKN043 BECMG 1518/1520 BKN012 TEMPO 1518/1522 BKN007"
         },
         {
           icaoId: "LFPO",
-          rawTAF: "TAF LFPO 142300Z 1500/1606 22007KT 9999 BKN030 PROB40 TEMPO 1500/1502 BKN012 PROB30 TEMPO 1500/1502 BKN006 TEMPO 1502/1512 BKN012 PROB40 TEMPO 1502/1508 4000 BR OVC004 PROB30 TEMPO 1506/1508 BKN002 PROB40 TEMPO 1516/1524 BKN008 PROB30 TEMPO 1516/1518 OVC004"
+          rawTAF: "TAF LFPO 151700Z 1518/1624 20006KT 9999 FEW013 BKN030 TEMPO 1518/1523 BKN009 BECMG 1603/1605 4000 BR BKN004 PROB40 TEMPO 1605/1609 FG VV///"
         }
       ],
       wintem: {
-        time: "2026-12-15T03:00",
-        iso0_ft: 9908,
+        time: "2026-12-15T18:00",
+        iso0_ft: 11200,
         levels: [
-          { label: "~2 000 ft (950 hPa)", wdir: 267, wspd: 19, temp: 7.6 },
-          { label: "~5 000 ft (FL050 / 850 hPa)", wdir: 264, wspd: 14, temp: 9.2 },
-          { label: "~10 000 ft (FL100 / 700 hPa)", wdir: 240, wspd: 11, temp: -0.5 }
+          { label: "~2 000 ft (950 hPa)", wdir: 205, wspd: 14, temp: 8.5 },
+          { label: "~5 000 ft (FL050 / 850 hPa)", wdir: 215, wspd: 16, temp: 6.2 },
+          { label: "~10 000 ft (FL100 / 700 hPa)", wdir: 230, wspd: 18, temp: -1.0 }
         ]
       },
-      hourly24: [
-        { time: "2026-12-15T04:00", wspd: 7, wdir: 195, spread: 1, temp_c: 10, iso0_ft: 9900, ceil_ft: 900 },
-        { time: "2026-12-15T06:00", wspd: 8, wdir: 200, spread: 1, temp_c: 10, iso0_ft: 9850, ceil_ft: 800 },
-        { time: "2026-12-15T08:00", wspd: 9, wdir: 205, spread: 1, temp_c: 11, iso0_ft: 9700, ceil_ft: 1100 },
-        { time: "2026-12-15T10:00", wspd: 10, wdir: 210, spread: 2, temp_c: 12, iso0_ft: 9600, ceil_ft: 2200 },
-        { time: "2026-12-15T12:00", wspd: 11, wdir: 215, spread: 3, temp_c: 13, iso0_ft: 9500, ceil_ft: 3000 },
-        { time: "2026-12-15T14:00", wspd: 12, wdir: 220, spread: 4, temp_c: 14, iso0_ft: 9400, ceil_ft: 3500 },
-        { time: "2026-12-15T16:00", wspd: 10, wdir: 215, spread: 3, temp_c: 13, iso0_ft: 9300, ceil_ft: 2800 },
-        { time: "2026-12-15T18:00", wspd: 9, wdir: 210, spread: 2, temp_c: 11, iso0_ft: 9200, ceil_ft: 1400 },
-        { time: "2026-12-15T20:00", wspd: 8, wdir: 205, spread: 1, temp_c: 10, iso0_ft: 9100, ceil_ft: 1100 },
-        { time: "2026-12-15T22:00", wspd: 8, wdir: 205, spread: 1, temp_c: 9, iso0_ft: 9000, ceil_ft: 900 },
-        { time: "2026-12-16T00:00", wspd: 7, wdir: 200, spread: 1, temp_c: 9, iso0_ft: 8950, ceil_ft: 800 },
-        { time: "2026-12-16T02:00", wspd: 7, wdir: 200, spread: 1, temp_c: 8, iso0_ft: 8900, ceil_ft: 700 }
-      ]
+      hourly24: []
     };
 
     const CLOUD_LABELS = {
@@ -2257,9 +2221,21 @@
       if (!rawText) return "Message indisponible.";
       const txt = rawText.toUpperCase();
       const isMetar = txt.trimStart().startsWith("METAR") || txt.trimStart().startsWith("SPECI");
-      const segments = isMetar ? txt.split(/\b(TEMPO|BECMG)\b/) : [txt];
-      const mainChunk = segments[0] || txt;
-      const trendChunk = isMetar ? segments.slice(1).join(" ").trim() : "";
+
+      let mainChunk = txt;
+      let trendChunk = "";
+
+      if (isMetar) {
+        const segments = txt.split(/\b(TEMPO|BECMG)\b/);
+        mainChunk = segments[0] || txt;
+        trendChunk = segments.slice(1).join(" ").trim();
+      } else {
+        const splitIdx = txt.search(/\b(BECMG|TEMPO|PROB(?:30|40)|FM\d{6})\b/);
+        if (splitIdx > -1) {
+          mainChunk = txt.slice(0, splitIdx).trim();
+          trendChunk = txt.slice(splitIdx).trim();
+        }
+      }
 
       const parts = [];
 
@@ -2309,15 +2285,19 @@
         parts.push(`Ciel : ${clouds.slice(0, 4).join(" / ")}`);
       }
 
-      const tdInfo = extractTempDewpointQnh(mainChunk);
-      if (tdInfo.temp !== null && tdInfo.dew !== null) {
-        parts.push(`T° ${tdInfo.temp}°C / Td ${tdInfo.dew}°C (Δ ${tdInfo.spread}°C)`);
+      if (isMetar) {
+        const tdInfo = extractTempDewpointQnh(mainChunk);
+        if (tdInfo.temp !== null && tdInfo.dew !== null) {
+          parts.push(`T° ${tdInfo.temp}°C / Td ${tdInfo.dew}°C (Δ ${tdInfo.spread}°C)`);
+        }
       }
 
-      if (trendChunk) {
+      if (isMetar && trendChunk) {
         const trendClouds = parseCloudsList(trendChunk);
         const trendLabel = trendChunk.startsWith("BECMG") ? "BECMG" : "TEMPO";
         parts.push(`Tendance ${trendLabel} : ${trendClouds.length ? trendClouds.join(" / ") : trendChunk}`);
+      } else if (!isMetar && trendChunk) {
+        parts.push("Évolutions prévues : voir créneaux ci-dessous");
       }
 
       return parts.join(" • ") || "Voir message brut.";
@@ -2326,21 +2306,22 @@
     function extractTempoWindows(rawTaf = "") {
       const txt = rawTaf.toUpperCase();
       const items = [];
-      const regex = /(?:(PROB(?:30|40))\s+)?TEMPO\s+(\d{4}\/\d{4})\s+([^=]+?)(?=(?:\s+(?:PROB(?:30|40)|TEMPO|BECMG|FM\d{6}|TX\d{2}|TN\d{2})\b)|$)/g;
+      const regex = /(?:(PROB(?:30|40))\s+)?(TEMPO|BECMG)\s+(\d{4}\/\d{4})\s+([^=]+?)(?=(?:\s+(?:PROB(?:30|40)|TEMPO|BECMG|FM\d{6}|TX\d{2}|TN\d{2})\b)|$)/g;
       let m;
       while ((m = regex.exec(txt)) !== null) {
-        const [, prob, win, body] = m;
+        const [, prob, kind, win, body] = m;
         const clouds = [];
-        const clRe = /\b(FEW|SCT|BKN|OVC|VV)(\d{3})\b/g;
+        const clRe = /\b(FEW|SCT|BKN|OVC|VV)(\d{3}|\/\/\/)\b/g;
         let cMatch;
         while ((cMatch = clRe.exec(body)) !== null) {
-          clouds.push(`${cMatch[1]} ${parseInt(cMatch[2], 10) * 100} ft`);
+          clouds.push(cMatch[2] === "///" ? `${cMatch[1]} hauteur N/A` : `${cMatch[1]} ${parseInt(cMatch[2], 10) * 100} ft`);
         }
-        const visMatch = body.match(/\b(9999|\d{4})\b/);
+        const cleanedBody = body.replace(/\b\d{4}\b/g, " ");
+        const visMatch = cleanedBody.match(/\b(9999|\d{4})\b/);
         const visTxt = visMatch ? (visMatch[1] === "9999" ? ">= 10 km" : `${parseInt(visMatch[1], 10)} m`) : "";
         const wxList = [];
         for (const [code, lbl] of Object.entries(WX_LABELS)) {
-          if (new RegExp(`\\b${code}\\b`).test(body)) wxList.push(lbl);
+          if (new RegExp(`\\b${code}\\b`).test(cleanedBody)) wxList.push(lbl);
         }
         const details = [
           clouds.length ? clouds.join(", ") : "",
@@ -2348,59 +2329,52 @@
           wxList.length ? wxList.join(", ") : ""
         ].filter(Boolean).join(" • ");
 
-        items.push(`${prob ? `${prob} ` : ""}${win}Z : ${details || body.trim()}`);
+        const prefix = [prob || "", kind].filter(Boolean).join(" ");
+        items.push(`${prefix} ${win}Z : ${details || body.trim()}`);
       }
-      return items.slice(0, 5);
+      return items.slice(0, 6);
     }
 
     function classifyHourlyVfr(h) {
-      const ceil = typeof h.ceil_ft === "number" ? h.ceil_ft : null;
+      const lowCl = typeof h.low_cloud === "number" ? h.low_cloud : null;
       const spread = typeof h.spread === "number" ? h.spread : null;
-      const thr = getSpreadAlertThreshold(h.temp_c);
+      const tempC = typeof h.temp_c === "number" ? h.temp_c : null;
 
-      if ((ceil !== null && ceil < 1000) || (spread !== null && spread <= 1)) {
+      if (lowCl !== null && lowCl >= 80 && spread !== null && spread <= 1 && (tempC === null || tempC <= 8)) {
         return { code: "IFR", tileClass: "hour-ifr", badgeClass: "hour-cat-ifr" };
       }
-      if ((ceil !== null && ceil < 2500) || (spread !== null && spread <= thr)) {
+      if ((lowCl !== null && lowCl >= 75 && spread !== null && spread <= 1.5) || (spread !== null && spread <= 0.5)) {
         return { code: "MVFR", tileClass: "hour-mvfr", badgeClass: "hour-cat-mvfr" };
       }
       return { code: "VFR", tileClass: "hour-vfr", badgeClass: "hour-cat-vfr" };
     }
 
-    function build24hSlots(tafs = [], hourly24 = []) {
-      const joinedTaf = (tafs || []).map((t) => t.rawTAF || "").join(" ");
-      const hasLowTaf = ["BKN002", "OVC004", "BKN006", "BKN008", "BKN010", "BKN012"].some((c) => joinedTaf.includes(c));
-      const hasMistTaf = joinedTaf.includes("BR") || joinedTaf.includes("FG");
-
-      function summarizeHours(hoursList, fallbackTitle, fallbackCls, fallbackText) {
+    function build24hSlots(hourly24 = []) {
+      function summarizeHours(hoursList, title) {
         if (!Array.isArray(hoursList) || !hoursList.length) {
-          return { slot: fallbackTitle, cls: fallbackCls, text: fallbackText };
+          return { slot: title, cls: "t-VFR", text: "Données horaire modèle indisponibles." };
         }
-        const ceils = hoursList.map((h) => h.ceil_ft).filter((v) => typeof v === "number");
-        const minCeil = ceils.length ? Math.min(...ceils) : null;
-        const maxCeil = ceils.length ? Math.max(...ceils) : null;
+        const lowVals = hoursList.map((h) => h.low_cloud).filter((v) => typeof v === "number");
+        const maxLow = lowVals.length ? Math.max(...lowVals) : null;
         const spreads = hoursList.map((h) => h.spread).filter((v) => typeof v === "number");
         const minSpread = spreads.length ? Math.min(...spreads) : null;
+        const temps = hoursList.map((h) => h.temp_c).filter((v) => typeof v === "number");
+        const minTemp = temps.length ? Math.min(...temps) : null;
 
         const cats = hoursList.map((h) => classifyHourlyVfr(h).code);
         let cls = "t-VFR";
         if (cats.includes("IFR")) cls = "t-IFR";
         else if (cats.includes("MVFR")) cls = "t-MVFR";
 
-        const ceilStr =
-          minCeil !== null && maxCeil !== null
-            ? (minCeil === maxCeil ? `plafond ~${minCeil} ft` : `plafonds ${minCeil}–${maxCeil} ft`)
-            : "base nuageuse à confirmer";
-
-        const humStr =
-          minSpread !== null && minSpread <= 2
-            ? ` • écart T-Td faible (${minSpread.toFixed(1)}°C, risque brume/giv.)`
-            : "";
+        const lowTxt = maxLow !== null ? `Nuages bas max ~${Math.round(maxLow)}%` : "Couverture basse N/A";
+        const humTxt = minSpread !== null && minSpread <= 1.5
+          ? ` • ΔT-Td min ${minSpread.toFixed(1)}°C (${minTemp !== null && minTemp <= 2 ? "brume/giv." : "brume/condensation"})`
+          : "";
 
         return {
-          slot: fallbackTitle,
+          slot: title,
           cls,
-          text: `${ceilStr.charAt(0).toUpperCase() + ceilStr.slice(1)}${humStr}.`
+          text: `${lowTxt}${humTxt}.`
         };
       }
 
@@ -2419,30 +2393,9 @@
         return !Number.isNaN(hh) && hh >= 12 && hh < 18;
       });
 
-      const slotNight = summarizeHours(
-        nightHours,
-        "SOIR / NUIT (18–06Z)",
-        hasLowTaf ? "t-MVFR" : "t-VFR",
-        hasLowTaf
-          ? `Nuages bas / brume possibles (${hasMistTaf ? "BR/FG et " : ""}TEMPO TAF).`
-          : "Conditions nocturnes à surveiller."
-      );
-
-      const slotMorning = summarizeHours(
-        morningHours,
-        "MATIN (06–12Z)",
-        hasLowTaf ? "t-MVFR" : "t-VFR",
-        hasLowTaf
-          ? "Créneaux TEMPO / nuages bas matinaux possibles selon TAF."
-          : "Évolution matinale à confirmer sur TAF / TEMSI."
-      );
-
-      const slotAfternoon = summarizeHours(
-        afternoonHours,
-        "APRÈS-MIDI (12–18Z)",
-        "t-VFR",
-        "Évolution diurne à confirmer sur TAF et TEMSI."
-      );
+      const slotNight = summarizeHours(nightHours, "SOIR / NUIT (18–06Z)");
+      const slotMorning = summarizeHours(morningHours, "MATIN (06–12Z)");
+      const slotAfternoon = summarizeHours(afternoonHours, "APRÈS-MIDI (12–18Z)");
 
       if (nowUtcHour >= 18 || nowUtcHour < 6) {
         return [slotNight, slotMorning, slotAfternoon];
@@ -2456,7 +2409,7 @@
     function renderHourlyStrip(hourly24 = []) {
       const strip = document.getElementById("hourly-strip");
       if (!Array.isArray(hourly24) || !hourly24.length) {
-        strip.innerHTML = `<div class="meta">Frise horaire indisponible.</div>`;
+        strip.innerHTML = `<div class="meta">Frise horaire modèle indisponible.</div>`;
         return;
       }
 
@@ -2465,9 +2418,8 @@
         const wDir = typeof h.wdir === "number" ? String(Math.round(h.wdir)).padStart(3, "0") : "---";
         const wSpd = typeof h.wspd === "number" ? Math.round(h.wspd) : "--";
         const spreadTxt = typeof h.spread === "number" ? `${h.spread.toFixed(1)}°` : "N/A";
-        const thr = getSpreadAlertThreshold(h.temp_c);
-        const spreadAlert = typeof h.spread === "number" && h.spread <= thr ? "dew-alert" : "";
-        const ceilTxt = typeof h.ceil_ft === "number" ? `${Math.round(h.ceil_ft / 100) * 100}ft` : "N/A";
+        const spreadAlert = typeof h.spread === "number" && h.spread <= 1.5 ? "dew-alert" : "";
+        const lowTxt = typeof h.low_cloud === "number" ? `${Math.round(h.low_cloud)}%` : "N/A";
         const isoTxt = typeof h.iso0_ft === "number" ? `${Math.round(h.iso0_ft / 100) * 100}ft` : "N/A";
         const vfr = classifyHourlyVfr(h);
 
@@ -2478,7 +2430,7 @@
               <span class="hour-cat ${vfr.badgeClass}">${vfr.code}</span>
             </div>
             <div class="hour-line" style="color:var(--blue); font-weight:700;">${wDir}°/${wSpd}k</div>
-            <div class="hour-line">Plaf : <strong style="color:var(--text);">${ceilTxt}</strong></div>
+            <div class="hour-line">Bas : <strong style="color:var(--text);">${lowTxt}</strong></div>
             <div class="hour-line">T-Td : <span class="${spreadAlert}">${spreadTxt}</span> • 0°C ${isoTxt}</div>
           </div>
         `;
@@ -2608,7 +2560,7 @@
       `).join("");
 
       const tlContainer = document.getElementById("timeline-24h");
-      tlContainer.innerHTML = build24hSlots(tafs, hourly24).map((s) => `
+      tlContainer.innerHTML = build24hSlots(hourly24).map((s) => `
         <div class="slot">
           <div class="slot-head ${s.cls}">${s.slot}</div>
           <div class="slot-body">${s.text}</div>
@@ -2780,9 +2732,6 @@
             const spread = (typeof t2 === "number" && typeof td2 === "number") ? (t2 - td2) : null;
             const isoM = wJson.hourly.freezing_level_height?.[i];
             const lowCl = wJson.hourly.cloud_cover_low?.[i];
-            const estCeilFt = (typeof lowCl === "number" && lowCl >= 50 && typeof spread === "number")
-              ? Math.max(200, Math.min(5000, Math.round(spread * 400)))
-              : null;
 
             hourly24.push({
               time: wJson.hourly.time[i],
@@ -2791,7 +2740,7 @@
               spread,
               temp_c: typeof t2 === "number" ? t2 : null,
               iso0_ft: typeof isoM === "number" ? Math.round(isoM * 3.28084) : null,
-              ceil_ft: estCeilFt
+              low_cloud: typeof lowCl === "number" ? lowCl : null
             });
           }
         }
@@ -2872,7 +2821,6 @@
     fetchLiveBriefing();
   </script>
 
-  <!-- Scène 3D LFPL recentrée avec vue rasante / contre-plongée légère -->
   <script type="module">
     import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js";
 
@@ -2914,7 +2862,6 @@
       const worldGroup = new THREE.Group();
       scene.add(worldGroup);
 
-      // Socle circulaire LFPL centré en (0, 0, 0)
       const plateMesh = new THREE.Mesh(
         new THREE.CylinderGeometry(2.05, 2.18, 0.14, 48),
         new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.35, roughness: 0.65 })
@@ -2930,7 +2877,6 @@
       ringMesh.position.y = 0.01;
       worldGroup.add(ringMesh);
 
-      // Piste 08/26 (orientation ~080° / 260°)
       const runwayGroup = new THREE.Group();
       runwayGroup.rotation.y = THREE.MathUtils.degToRad(-10);
       worldGroup.add(runwayGroup);
@@ -2963,7 +2909,6 @@
       qfu26Marker.position.set(-1.3, 0.03, 0);
       runwayGroup.add(qfu26Marker);
 
-      // Flèche vent (sens d'écoulement : provenance + 180°)
       const windPivot = new THREE.Group();
       windPivot.position.set(0, 0.25, 0);
       worldGroup.add(windPivot);
@@ -2983,7 +2928,6 @@
       cone.position.z = 0.78;
       windPivot.add(cone);
 
-      // Disque horizontal de repère plafond (hauteur relative 200..5000 ft)
       const ceilingPlane = new THREE.Mesh(
         new THREE.CircleGeometry(1.62, 48),
         new THREE.MeshBasicMaterial({
@@ -3061,7 +3005,6 @@
         ceilingPlane.position.y = THREE.MathUtils.lerp(ceilingPlane.position.y, targetCeilY, 0.12);
         ceilingRing.position.y = ceilingPlane.position.y + 0.005;
 
-        // Vue plus rasante / contre-plongée légère pour mieux lire la hauteur du plafond
         const camAngle = -0.32 + scrollFactor * 0.35;
         const dist = 7.2;
         camera.position.x = Math.sin(camAngle) * dist;
