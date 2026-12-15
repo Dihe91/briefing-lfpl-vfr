@@ -183,13 +183,51 @@
       padding: 14px;
     }
 
+    .card-header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
     .card-title {
       font-size: 11px;
       font-weight: 700;
       letter-spacing: 0.06em;
       text-transform: uppercase;
       color: var(--blue);
-      margin: 0 0 10px;
+      margin: 0;
+    }
+
+    .maj-pill {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--card-2);
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .maj-fresh {
+      background: rgba(16, 185, 129, 0.14);
+      border-color: rgba(16, 185, 129, 0.45);
+      color: var(--green);
+    }
+
+    .maj-aging {
+      background: rgba(245, 158, 11, 0.14);
+      border-color: rgba(245, 158, 11, 0.45);
+      color: var(--amber);
+    }
+
+    .maj-stale {
+      background: rgba(239, 68, 68, 0.16);
+      border-color: rgba(239, 68, 68, 0.5);
+      color: #fca5a5;
     }
 
     .go-box {
@@ -681,7 +719,7 @@
       .hourly-grid {
         grid-template-columns: repeat(6, 1fr);
       }
-      .card, .slot, .hour-tile, .rwy-box, .xwind-panel, .nav-panel, .metric-tile, .metar-row, .decoded-card, .profile-row, .icing-alert-banner {
+      .card, .slot, .hour-tile, .rwy-box, .xwind-panel, .nav-panel, .metric-tile, .metar-row, .decoded-card, .profile-row, .icing-alert-banner, .maj-pill {
         background: #ffffff;
         border-color: #d1d5db;
         color: #111827;
@@ -725,17 +763,22 @@
     <!-- LIGNE 1 : VERDICT MAINTENANT + ÉVOLUTION 24H & FRISE HORAIRE -->
     <section class="grid-top">
       <div class="card">
-        <p class="card-title">Voler Maintenant ?</p>
+        <div class="card-header-row">
+          <p class="card-title">Voler Maintenant ?</p>
+          <span id="go-maj-badge" class="maj-pill">MAJ --:--Z</span>
+        </div>
         <div id="go-box" class="go-box">
           <div id="go-label" class="go-label t-UNK">CHARGEMENT...</div>
-          <p id="go-sub" class="go-sub">Analyse des plafonds, visibilités et écarts T-Td en cours.</p>
+          <p id="go-sub" class="go-sub" style="display:none;"></p>
         </div>
         <div id="icing-alert" class="icing-alert-banner" style="display:none;"></div>
         <div id="flight-profiles" class="profiles-list"></div>
       </div>
 
       <div class="card">
-        <p class="card-title">Évolution sur 24h (Synthèse TAF &amp; Frise Horaire)</p>
+        <div class="card-header-row">
+          <p class="card-title">Évolution sur 24h (Synthèse TAF &amp; Frise Horaire)</p>
+        </div>
         <div id="timeline-24h" class="timeline"></div>
         <div id="hourly-strip" class="hourly-grid"></div>
       </div>
@@ -744,7 +787,9 @@
     <!-- LIGNE 2 : PISTE 08/26 + CALCULATEUR TRAVERS + NAV + WINTEM + ÉTAT INSTANTANÉ -->
     <section class="grid-mid">
       <div class="card">
-        <p class="card-title">Piste 08/26, Calculateur Travers, NAV &amp; WINTEM</p>
+        <div class="card-header-row">
+          <p class="card-title">Piste 08/26, Calculateur Travers, NAV &amp; WINTEM</p>
+        </div>
         <div id="rwy-box" class="rwy-box">
           <div id="rwy-main" class="rwy-main">--</div>
           <div id="rwy-sub" class="rwy-sub">--</div>
@@ -915,7 +960,9 @@
       </div>
 
       <div class="card">
-        <p class="card-title">État Instantané Terrains Voisins (METAR)</p>
+        <div class="card-header-row">
+          <p class="card-title">État Instantané Terrains Voisins (METAR)</p>
+        </div>
         <div id="metar-instant" class="metar-list"></div>
       </div>
     </section>
@@ -923,12 +970,16 @@
     <!-- LIGNE 3 : DÉCODAGE EXPRESS METAR & TAF EN FRANÇAIS -->
     <section class="grid-mid">
       <div class="card">
-        <p class="card-title">METAR Voisins — Brut &amp; Traduction</p>
+        <div class="card-header-row">
+          <p class="card-title">METAR Voisins — Brut &amp; Traduction</p>
+        </div>
         <div id="metar-decoded"></div>
       </div>
 
       <div class="card">
-        <p class="card-title">TAF Voisins — Tendances &amp; Créneaux TEMPO / PROB</p>
+        <div class="card-header-row">
+          <p class="card-title">TAF Voisins — Tendances &amp; Créneaux TEMPO / PROB</p>
+        </div>
         <div id="taf-decoded"></div>
       </div>
     </section>
@@ -1072,11 +1123,39 @@
     };
 
     let currentWintemLevels = FALLBACK_DATA.wintem.levels;
+    let lastGeneratedAtIso = "";
 
     function getSpreadAlertThreshold(tempC) {
       if (typeof tempC !== "number" || Number.isNaN(tempC)) return 2;
       if (tempC >= 6 && tempC <= 20) return 3;
       return 2;
+    }
+
+    function updateMajVisuals(isoStr) {
+      const badge = document.getElementById("go-maj-badge");
+      if (!badge) return;
+      const dt = isoStr ? new Date(isoStr) : null;
+      if (!dt || Number.isNaN(dt.getTime())) {
+        badge.className = "maj-pill";
+        badge.textContent = "MAJ --:--Z";
+        return;
+      }
+      const hhmmUtc = dt.toISOString().slice(11, 16);
+      const ageMin = Math.max(0, Math.round((Date.now() - dt.getTime()) / 60000));
+      let cls = "maj-fresh";
+      let ageLabel = `${ageMin}m`;
+      if (ageMin > 60) {
+        cls = "maj-stale";
+      } else if (ageMin >= 30) {
+        cls = "maj-aging";
+      }
+      if (ageMin >= 60) {
+        const h = Math.floor(ageMin / 60);
+        const m = ageMin % 60;
+        ageLabel = `${h}h${String(m).padStart(2, "0")}`;
+      }
+      badge.className = `maj-pill ${cls}`;
+      badge.textContent = `MAJ ${hhmmUtc}Z • ${ageLabel}`;
     }
 
     function updateClocks() {
@@ -1089,6 +1168,9 @@
       }).format(now);
       document.getElementById("clock-utc").textContent = `UTC : ${utcStr}`;
       document.getElementById("clock-loc").textContent = `PARIS : ${parisStr}`;
+      if (lastGeneratedAtIso) {
+        updateMajVisuals(lastGeneratedAtIso);
+      }
     }
 
     function catClass(cat) {
@@ -1624,11 +1706,13 @@
     function renderDashboard(data, isLive, errorMsg = "") {
       const { metars = [], tafs = [], wintem = null, hourly24 = [], generatedAt = "" } = data;
       const dt = generatedAt ? new Date(generatedAt) : new Date();
+      lastGeneratedAtIso = Number.isNaN(dt.getTime()) ? "" : dt.toISOString();
       const majStr = Number.isNaN(dt.getTime())
         ? generatedAt
         : dt.toISOString().slice(0, 16).replace("T", " ") + "Z";
 
       document.getElementById("last-maj").textContent = `MAJ : ${majStr}`;
+      updateMajVisuals(lastGeneratedAtIso);
       document.getElementById("source-info").textContent = isLive
         ? "LFPL sans METAR/TAF • Voisins live"
         : `Repli local${errorMsg ? ` (${errorMsg})` : ""}`;
@@ -1682,9 +1766,6 @@
         ? `${worstSpreadStation.icaoId} (T-Td ${worstSpreadStation.spread}°C${worstSpreadStation.temp !== null ? ` / T${worstSpreadStation.temp}°C` : ""})`
         : "";
 
-      const spreadNote = worstSpreadStation ? ` Pire : ${worstLabel}.` : "";
-      const ceilNote = lowestCeilingFt !== null ? ` Min plafond : ${lowestCeilingFt} ft.` : "";
-
       if (worstSpreadStation) {
         icingEl.style.display = "block";
         icingEl.textContent = `Alerte givrage (carbu / admission) : air proche de la saturation sur ${worstLabel}. Surveiller régime/PA, réchauffe carbu selon manuel et humidité/brume.`;
@@ -1701,26 +1782,24 @@
         cats.includes("MVFR") ||
         (typeof lowestCeilingFt === "number" && lowestCeilingFt < 1500);
 
+      goSub.style.display = "none";
+
       if (hasHardIfr) {
         goBox.style.borderLeftColor = "var(--red)";
         goLabel.className = "go-label t-IFR";
         goLabel.textContent = "NON (IFR LOCAL)";
-        goSub.textContent = `Plafond bas (<500 ft) ou visi dégradée.${ceilNote}${spreadNote} Vérifier Aéroweb.`;
       } else if (hasMvfr) {
         goBox.style.borderLeftColor = "var(--amber)";
         goLabel.className = "go-label t-MVFR";
         goLabel.textContent = "MARGINAL (MVFR)";
-        goSub.textContent = `Conditions marginales sur voisins.${ceilNote}${spreadNote} Voir TEMPO & TEMSI.`;
       } else if (cats.includes("VFR")) {
         goBox.style.borderLeftColor = "var(--green)";
         goLabel.className = "go-label t-VFR";
         goLabel.textContent = "OUI (VFR)";
-        goSub.textContent = `Conditions favorables autour de LFPL.${ceilNote}${spreadNote} Valider NOTAM & TEMSI.`;
       } else {
         goBox.style.borderLeftColor = "var(--muted)";
         goLabel.className = "go-label t-UNK";
         goLabel.textContent = "À VÉRIFIER";
-        goSub.textContent = "Données METAR insuffisantes.";
       }
 
       const profilesEl = document.getElementById("flight-profiles");
