@@ -1633,17 +1633,37 @@
         ? "LFPL sans METAR/TAF • Voisins live"
         : `Repli local${errorMsg ? ` (${errorMsg})` : ""}`;
 
-      const lowSpreadStations = [];
+      let worstSpreadStation = null;
       let lowestCeilingFt = null;
       let lowestCover = null;
+
       for (const m of metars) {
         const info = extractTempDewpointQnh(m.rawOb);
-        const thr = getSpreadAlertThreshold(info.temp);
-        if (typeof info.spread === "number" && info.spread <= thr) {
-          const tTxt = info.temp !== null ? ` / T${info.temp}°C` : "";
-          lowSpreadStations.push(`${m.icaoId} (${info.spread}°C${tTxt}, seuil ${thr}°C)`);
-        }
         const ceilInfo = extractCeilingFt(m.rawOb, m.clouds);
+        const thr = getSpreadAlertThreshold(info.temp);
+
+        if (typeof info.spread === "number" && info.spread <= thr) {
+          const candidate = {
+            icaoId: m.icaoId,
+            spread: info.spread,
+            temp: info.temp,
+            ceilFt: typeof ceilInfo.ft === "number" ? ceilInfo.ft : Infinity,
+            threshold: thr
+          };
+
+          if (
+            !worstSpreadStation ||
+            candidate.spread < worstSpreadStation.spread ||
+            (candidate.spread === worstSpreadStation.spread &&
+              (candidate.temp ?? 99) < (worstSpreadStation.temp ?? 99)) ||
+            (candidate.spread === worstSpreadStation.spread &&
+              candidate.temp === worstSpreadStation.temp &&
+              candidate.ceilFt < worstSpreadStation.ceilFt)
+          ) {
+            worstSpreadStation = candidate;
+          }
+        }
+
         if (typeof ceilInfo.ft === "number") {
           if (lowestCeilingFt === null || ceilInfo.ft < lowestCeilingFt) {
             lowestCeilingFt = ceilInfo.ft;
@@ -1658,16 +1678,16 @@
       const goSub = document.getElementById("go-sub");
       const icingEl = document.getElementById("icing-alert");
 
-      const spreadNote = lowSpreadStations.length
-        ? ` Écart T-Td faible : ${lowSpreadStations.join(", ")}.`
-        : "";
-      const ceilNote = lowestCeilingFt !== null
-        ? ` Min plafond : ${lowestCeilingFt} ft.`
+      const worstLabel = worstSpreadStation
+        ? `${worstSpreadStation.icaoId} (T-Td ${worstSpreadStation.spread}°C${worstSpreadStation.temp !== null ? ` / T${worstSpreadStation.temp}°C` : ""})`
         : "";
 
-      if (lowSpreadStations.length) {
+      const spreadNote = worstSpreadStation ? ` Pire : ${worstLabel}.` : "";
+      const ceilNote = lowestCeilingFt !== null ? ` Min plafond : ${lowestCeilingFt} ft.` : "";
+
+      if (worstSpreadStation) {
         icingEl.style.display = "block";
-        icingEl.textContent = `Alerte givrage (carbu / admission) : air proche de la saturation (${lowSpreadStations.join(", ")}). Surveiller régime/PA, réchauffe carbu selon manuel et humidité/brume.`;
+        icingEl.textContent = `Alerte givrage (carbu / admission) : air proche de la saturation sur ${worstLabel}. Surveiller régime/PA, réchauffe carbu selon manuel et humidité/brume.`;
       } else {
         icingEl.style.display = "none";
         icingEl.textContent = "";
@@ -1685,16 +1705,12 @@
         goBox.style.borderLeftColor = "var(--red)";
         goLabel.className = "go-label t-IFR";
         goLabel.textContent = "NON (IFR LOCAL)";
-        goSub.textContent = `Plafond bas (<500 ft) ou visi dégradée sur voisins.${ceilNote}${spreadNote} Vérifier Aéroweb.`;
+        goSub.textContent = `Plafond bas (<500 ft) ou visi dégradée.${ceilNote}${spreadNote} Vérifier Aéroweb.`;
       } else if (hasMvfr) {
         goBox.style.borderLeftColor = "var(--amber)";
         goLabel.className = "go-label t-MVFR";
         goLabel.textContent = "MARGINAL (MVFR)";
-        const flagged = metars
-          .filter((m) => ["MVFR", "IFR", "LIFR"].includes(m.fltCat))
-          .map((m) => `${m.icaoId} (${m.fltCat})`);
-        const flaggedNote = flagged.length ? ` Stations : ${flagged.join(", ")}.` : "";
-        goSub.textContent = `Conditions marginales sur voisins.${flaggedNote}${ceilNote}${spreadNote} Voir TEMPO & TEMSI.`;
+        goSub.textContent = `Conditions marginales sur voisins.${ceilNote}${spreadNote} Voir TEMPO & TEMSI.`;
       } else if (cats.includes("VFR")) {
         goBox.style.borderLeftColor = "var(--green)";
         goLabel.className = "go-label t-VFR";
