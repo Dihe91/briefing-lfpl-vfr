@@ -1551,16 +1551,24 @@
         ? ` Min plafond : ${lowestCeilingFt} ft.`
         : "";
 
-      if (cats.includes("LIFR") || cats.includes("IFR")) {
+      const hasHardIfr =
+        cats.includes("LIFR") ||
+        (typeof lowestCeilingFt === "number" && lowestCeilingFt < 500);
+      const hasMvfr =
+        cats.includes("IFR") ||
+        cats.includes("MVFR") ||
+        (typeof lowestCeilingFt === "number" && lowestCeilingFt < 1500);
+
+      if (hasHardIfr) {
         goBox.style.borderLeftColor = "var(--red)";
         goLabel.className = "go-label t-IFR";
         goLabel.textContent = "NON (IFR LOCAL)";
-        goSub.textContent = `Plafond bas ou visi dégradée sur voisins.${ceilNote}${spreadNote} Vérifier Aéroweb.`;
-      } else if (cats.includes("MVFR")) {
+        goSub.textContent = `Plafond bas (<500 ft) ou visi dégradée sur voisins.${ceilNote}${spreadNote} Vérifier Aéroweb.`;
+      } else if (hasMvfr) {
         goBox.style.borderLeftColor = "var(--amber)";
         goLabel.className = "go-label t-MVFR";
         goLabel.textContent = "MARGINAL (MVFR)";
-        goSub.textContent = `Marges VFR à surveiller autour de LFPL.${ceilNote}${spreadNote} Voir TEMPO & TEMSI.`;
+        goSub.textContent = `Plafond <1500 ft ou marge VFR sur voisins.${ceilNote}${spreadNote} Voir TEMPO & TEMSI.`;
       } else if (cats.includes("VFR")) {
         goBox.style.borderLeftColor = "var(--green)";
         goLabel.className = "go-label t-VFR";
