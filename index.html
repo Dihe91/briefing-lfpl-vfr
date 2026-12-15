@@ -164,7 +164,7 @@
 
     .grid-top {
       display: grid;
-      grid-template-columns: 360px 1fr;
+      grid-template-columns: 380px 1fr;
       gap: 14px;
       margin-bottom: 14px;
     }
@@ -208,6 +208,48 @@
       color: var(--muted);
       margin: 0;
     }
+
+    .profiles-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 10px;
+    }
+
+    .profile-row {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 9px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 11.5px;
+    }
+
+    .profile-name {
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .profile-hint {
+      font-size: 10.5px;
+      color: var(--muted);
+    }
+
+    .profile-tag {
+      font-family: var(--mono);
+      font-size: 10px;
+      font-weight: 800;
+      padding: 2px 6px;
+      border-radius: 5px;
+      white-space: nowrap;
+    }
+
+    .p-ok { background: rgba(16, 185, 129, 0.18); color: var(--green); border: 1px solid rgba(16, 185, 129, 0.35); }
+    .p-marg { background: rgba(245, 158, 11, 0.18); color: var(--amber); border: 1px solid rgba(245, 158, 11, 0.35); }
+    .p-no { background: rgba(239, 68, 68, 0.18); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.35); }
 
     .timeline {
       display: grid;
@@ -628,16 +670,16 @@
       .hourly-grid {
         grid-template-columns: repeat(6, 1fr);
       }
-      .card, .slot, .hour-tile, .rwy-box, .xwind-panel, .nav-panel, .metric-tile, .metar-row, .decoded-card {
+      .card, .slot, .hour-tile, .rwy-box, .xwind-panel, .nav-panel, .metric-tile, .metar-row, .decoded-card, .profile-row {
         background: #ffffff;
         border-color: #d1d5db;
         color: #111827;
         break-inside: avoid;
       }
-      .raw-line, .meta, .rwy-sub, .go-sub, .footer-note, .metric-sub, .metar-subline, .tempo-list, .hour-line {
+      .raw-line, .meta, .rwy-sub, .go-sub, .footer-note, .metric-sub, .metar-subline, .tempo-list, .hour-line, .profile-hint {
         color: #4b5563;
       }
-      .fr-line, .slot-body, .rwy-main, .hour-top {
+      .fr-line, .slot-body, .rwy-main, .hour-top, .profile-name {
         color: #111827;
       }
     }
@@ -677,6 +719,7 @@
           <div id="go-label" class="go-label t-UNK">CHARGEMENT...</div>
           <p id="go-sub" class="go-sub">Analyse des plafonds, visibilités et écarts T-Td en cours.</p>
         </div>
+        <div id="flight-profiles" class="profiles-list"></div>
       </div>
 
       <div class="card">
@@ -1042,7 +1085,7 @@
 
     function extractCeilingFt(rawOb = "", clouds = []) {
       const upperAll = (rawOb || "").toUpperCase();
-      if (upperAll.includes("CAVOK")) return { ft: null, label: "CAVOK (>=5000 ft)" };
+      if (upperAll.includes("CAVOK")) return { ft: null, cover: null, label: "CAVOK (>=5000 ft)" };
 
       const mainPart = upperAll.split(/\b(?:TEMPO|BECMG)\b/)[0];
       const matches = [...mainPart.matchAll(/\b(FEW|SCT|BKN|OVC|VV)(\d{3})\b/g)];
@@ -1052,7 +1095,11 @@
 
       if (ceilingMatches.length) {
         ceilingMatches.sort((a, b) => a.ft - b.ft);
-        return { ft: ceilingMatches[0].ft, label: `Plafond ${ceilingMatches[0].ft} ft (${ceilingMatches[0].cover})` };
+        return {
+          ft: ceilingMatches[0].ft,
+          cover: ceilingMatches[0].cover,
+          label: `Plafond ${ceilingMatches[0].ft} ft (${ceilingMatches[0].cover})`
+        };
       }
 
       if (Array.isArray(clouds) && clouds.length) {
@@ -1060,15 +1107,19 @@
           .filter((c) => ["BKN", "OVC", "VV"].includes(c.cover) && typeof c.base === "number")
           .sort((a, b) => a.base - b.base);
         if (cList.length) {
-          return { ft: cList[0].base, label: `Plafond ${cList[0].base} ft (${cList[0].cover})` };
+          return {
+            ft: cList[0].base,
+            cover: cList[0].cover,
+            label: `Plafond ${cList[0].base} ft (${cList[0].cover})`
+          };
         }
       }
 
       if (mainPart.includes("NSC") || mainPart.includes("SKC")) {
-        return { ft: null, label: "Pas de plafond (<5000 ft)" };
+        return { ft: null, cover: null, label: "Pas de plafond (<5000 ft)" };
       }
 
-      return { ft: null, label: "Plafond N/A" };
+      return { ft: null, cover: null, label: "Plafond N/A" };
     }
 
     function formatVisibilityFull(visib, rawOb = "") {
@@ -1107,6 +1158,41 @@
       const mQnh = txt.match(/\bQ(\d{4})\b/);
       const qnh = mQnh ? `${mQnh[1]} hPa` : "QNH N/A";
       return { temp, dew, spread, qnh };
+    }
+
+    function evaluateFlightProfiles(lowestCeilingFt, lowestCover, cats) {
+      const ceil = typeof lowestCeilingFt === "number" ? lowestCeilingFt : null;
+      const hasLifr = cats.includes("LIFR");
+
+      let tdp = { status: "OK", cls: "p-ok", hint: "Marge sous plafond" };
+      if (hasLifr || (ceil !== null && ceil < 1300)) {
+        tdp = { status: "NON", cls: "p-no", hint: "Plafond trop bas pour 1 200 ft" };
+      } else if (ceil !== null && ceil < 1600) {
+        tdp = { status: "MARGINAL", cls: "p-marg", hint: "Marge réduite sous plafond" };
+      }
+
+      let local = { status: "OK", cls: "p-ok", hint: "Marge confortable 2 000–2 500 ft" };
+      if (hasLifr || (ceil !== null && ceil < 1800)) {
+        local = { status: "NON", cls: "p-no", hint: "Sous 1 800 ft / LIFR" };
+      } else if (ceil !== null && ceil < 3000) {
+        local = { status: "MARGINAL", cls: "p-marg", hint: `Plafond ${ceil} ft (ras de couche)` };
+      }
+
+      let nav = { status: "OK", cls: "p-ok", hint: "Pas de couche bloquante > 5 000 ft" };
+      if (hasLifr || (ceil !== null && ceil < 2500)) {
+        nav = { status: "NON", cls: "p-no", hint: "Couche basse / montée délicate" };
+      } else if (ceil !== null && ceil <= 5500) {
+        const isOvercast = lowestCover === "OVC" || lowestCover === "VV";
+        nav = isOvercast
+          ? { status: "OVC / PRUDENCE", cls: "p-marg", hint: `Couvert ${ceil} ft (trouée à vérifier)` }
+          : { status: "ON TOP / MARG.", cls: "p-marg", hint: `Fragmenté ${ceil} ft` };
+      }
+
+      return [
+        { name: "TDP (1 200 ft)", ...tdp },
+        { name: "Local (2 000–2 500 ft)", ...local },
+        { name: "Nav (> 5 000 ft)", ...nav }
+      ];
     }
 
     function computeCurrentWindReference(metars) {
@@ -1529,6 +1615,7 @@
 
       const lowSpreadStations = [];
       let lowestCeilingFt = null;
+      let lowestCover = null;
       for (const m of metars) {
         const info = extractTempDewpointQnh(m.rawOb);
         if (typeof info.spread === "number" && info.spread <= 2) {
@@ -1536,7 +1623,10 @@
         }
         const ceilInfo = extractCeilingFt(m.rawOb, m.clouds);
         if (typeof ceilInfo.ft === "number") {
-          lowestCeilingFt = lowestCeilingFt === null ? ceilInfo.ft : Math.min(lowestCeilingFt, ceilInfo.ft);
+          if (lowestCeilingFt === null || ceilInfo.ft < lowestCeilingFt) {
+            lowestCeilingFt = ceilInfo.ft;
+            lowestCover = ceilInfo.cover;
+          }
         }
       }
 
@@ -1585,6 +1675,18 @@
         goLabel.textContent = "À VÉRIFIER";
         goSub.textContent = "Données METAR insuffisantes.";
       }
+
+      const profilesEl = document.getElementById("flight-profiles");
+      const profiles = evaluateFlightProfiles(lowestCeilingFt, lowestCover, cats);
+      profilesEl.innerHTML = profiles.map((p) => `
+        <div class="profile-row">
+          <div>
+            <div class="profile-name">${p.name}</div>
+            <div class="profile-hint">${p.hint}</div>
+          </div>
+          <span class="profile-tag ${p.cls}">${p.status}</span>
+        </div>
+      `).join("");
 
       const tlContainer = document.getElementById("timeline-24h");
       tlContainer.innerHTML = build24hSlots(tafs).map((s) => `
