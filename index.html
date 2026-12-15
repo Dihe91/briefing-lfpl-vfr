@@ -226,7 +226,6 @@
       color: var(--muted);
     }
 
-    /* Calculateur interactif avancé */
     .xwind-panel {
       background: var(--card-2);
       border: 1px solid var(--border);
@@ -266,7 +265,7 @@
 
     .xwind-layout {
       display: grid;
-      grid-template-columns: 148px 1fr;
+      grid-template-columns: 156px 1fr;
       gap: 14px;
       align-items: center;
     }
@@ -522,20 +521,26 @@
 
           <div class="xwind-layout">
             <div class="compass-wrap">
-              <svg id="compass-svg" width="136" height="136" viewBox="0 0 136 136" aria-label="Rose des vents piste 08/26">
-                <circle cx="68" cy="68" r="58" fill="#090e1a" stroke="#1e2d4a" stroke-width="2" />
-                <circle cx="68" cy="68" r="38" fill="none" stroke="#16223b" stroke-dasharray="3 3" stroke-width="1" />
-                <text x="68" y="18" text-anchor="middle" fill="#94a3b8" font-size="9.5" font-weight="700">N</text>
-                <text x="122" y="71" text-anchor="middle" fill="#94a3b8" font-size="9.5" font-weight="700">E</text>
-                <text x="68" y="126" text-anchor="middle" fill="#94a3b8" font-size="9.5" font-weight="700">S</text>
-                <text x="14" y="71" text-anchor="middle" fill="#94a3b8" font-size="9.5" font-weight="700">W</text>
-                <!-- Axe piste 08 / 26 (80° - 260°) -->
-                <line id="rwy-line" x1="20" y1="59" x2="116" y2="77" stroke="#38bdf8" stroke-width="5" stroke-linecap="round" opacity="0.65" />
-                <!-- Vecteur vent (pointe vers la direction d'où vient le vent / flèche d'écoulement) -->
-                <g id="wind-arrow" transform="rotate(180 68 68)">
-                  <line x1="68" y1="22" x2="68" y2="88" stroke="#f59e0b" stroke-width="2.5" stroke-linecap="round" />
-                  <polygon points="68,96 62,82 74,82" fill="#f59e0b" />
-                  <circle cx="68" cy="22" r="4" fill="#f59e0b" />
+              <svg id="compass-svg" width="144" height="144" viewBox="0 0 144 144" aria-label="Rose des vents piste 08/26">
+                <circle cx="72" cy="72" r="56" fill="#090e1a" stroke="#1e2d4a" stroke-width="2" />
+                <circle cx="72" cy="72" r="36" fill="none" stroke="#16223b" stroke-dasharray="3 3" stroke-width="1" />
+                <text x="72" y="13" text-anchor="middle" fill="#94a3b8" font-size="9.5" font-weight="700">N</text>
+                <text x="132" y="75" text-anchor="middle" fill="#94a3b8" font-size="9.5" font-weight="700">E</text>
+                <text x="72" y="137" text-anchor="middle" fill="#94a3b8" font-size="9.5" font-weight="700">S</text>
+                <text x="12" y="75" text-anchor="middle" fill="#94a3b8" font-size="9.5" font-weight="700">W</text>
+
+                <!-- Groupe axe piste 08/26 calculé dynamiquement -->
+                <g id="rwy-axis-group">
+                  <line id="rwy-line" x1="24" y1="80" x2="120" y2="64" stroke="#38bdf8" stroke-width="5" stroke-linecap="round" opacity="0.7" />
+                  <text id="lbl-rwy-end1" x="124" y="65" fill="#38bdf8" font-size="9" font-weight="800">08</text>
+                  <text id="lbl-rwy-end2" x="10" y="85" fill="#38bdf8" font-size="9" font-weight="800">26</text>
+                </g>
+
+                <!-- Vecteur vent (flèche pointant dans le sens d'écoulement du vent) -->
+                <g id="wind-arrow" transform="rotate(20 72 72)">
+                  <line x1="72" y1="26" x2="72" y2="94" stroke="#f59e0b" stroke-width="2.5" stroke-linecap="round" />
+                  <polygon points="72,102 66,88 78,88" fill="#f59e0b" />
+                  <circle cx="72" cy="26" r="4" fill="#f59e0b" />
                 </g>
               </svg>
               <span id="compass-caption" class="meta" style="font-size:10.5px; margin-top:2px;">Axe 080° / 260°</span>
@@ -747,7 +752,6 @@
       FC: "trombe"
     };
 
-    // Stocke les valeurs issues des conditions actuelles pour le bouton Reset
     let liveWindSnapshot = {
       wdir: 200,
       wspd: 8,
@@ -775,7 +779,6 @@
 
       const valid = metars.filter((m) => typeof m.wdir === "number" && typeof m.wspd === "number");
       if (valid.length) {
-        // Moyenne vectorielle des vents des terrains voisins
         let sumX = 0;
         let sumY = 0;
         let maxGust = null;
@@ -841,6 +844,37 @@
       };
     }
 
+    // Trace l'axe de piste 080° / 260° dans la boussole (centre 72,72 ; rayon 46)
+    function updateCompassRunwayAxis(chosenQfu) {
+      const cx = 72;
+      const cy = 72;
+      const r = 46;
+      // 0° = Nord (-Y), 90° = Est (+X)
+      const rad08 = (80 * Math.PI) / 180;
+      const x08 = cx + r * Math.sin(rad08);
+      const y08 = cy - r * Math.cos(rad08);
+
+      const rad26 = (260 * Math.PI) / 180;
+      const x26 = cx + r * Math.sin(rad26);
+      const y26 = cy - r * Math.cos(rad26);
+
+      const lineEl = document.getElementById("rwy-line");
+      lineEl.setAttribute("x1", x26.toFixed(1));
+      lineEl.setAttribute("y1", y26.toFixed(1));
+      lineEl.setAttribute("x2", x08.toFixed(1));
+      lineEl.setAttribute("y2", y08.toFixed(1));
+
+      const lbl08 = document.getElementById("lbl-rwy-end1");
+      const lbl26 = document.getElementById("lbl-rwy-end2");
+      lbl08.setAttribute("x", (cx + (r + 9) * Math.sin(rad08)).toFixed(1));
+      lbl08.setAttribute("y", (cy - (r + 9) * Math.cos(rad08) + 3).toFixed(1));
+      lbl26.setAttribute("x", (cx + (r + 9) * Math.sin(rad26)).toFixed(1));
+      lbl26.setAttribute("y", (cy - (r + 9) * Math.cos(rad26) + 3).toFixed(1));
+
+      lbl08.setAttribute("fill", chosenQfu === 80 ? "#38bdf8" : "#64748b");
+      lbl26.setAttribute("fill", chosenQfu === 260 ? "#38bdf8" : "#64748b");
+    }
+
     function applyWindSnapshotToControls(snap) {
       document.getElementById("slider-wdir").value = snap.wdir;
       document.getElementById("slider-wspd").value = snap.wspd;
@@ -877,13 +911,14 @@
       document.getElementById("lbl-wgst").textContent = wgst ? `${wgst} kt` : "--";
       document.getElementById("lbl-rwy-active").textContent = rwySel === "auto" ? "Auto" : `Piste ${rwySel.slice(0, 2)}`;
 
-      // Orientation flèche de vent (d'où vient le vent -> flèche pointe vers le sens d'écoulement wdir + 180)
+      // Flèche orientée dans le sens d'écoulement du vent (wdir + 180)
       const arrowEl = document.getElementById("wind-arrow");
       const flowDeg = (wdir + 180) % 360;
-      arrowEl.setAttribute("transform", `rotate(${flowDeg} 68 68)`);
+      arrowEl.setAttribute("transform", `rotate(${flowDeg} 72 72)`);
 
       const comp = calculVentPiste(wdir, wspd, wgst, fixedQfu);
       if (comp) {
+        updateCompassRunwayAxis(comp.qfu);
         const tNum = parseFloat(comp.travers);
         const tColor = tNum > 15 ? "var(--red)" : tNum > 10 ? "var(--amber)" : "var(--green)";
 
