@@ -458,6 +458,7 @@
       justify-content: space-between;
       align-items: center;
       gap: 8px;
+      flex-wrap: wrap;
       margin-bottom: 10px;
     }
 
@@ -1177,7 +1178,8 @@
 
       <div class="card reveal-item">
         <div class="card-header-row">
-          <p class="card-title">Évolution sur 24h (Plafonds Estimés en ft &amp; Frise)</p>
+          <p class="card-title">Évolution sur 24h (Lecture TAF Voisins en ft)</p>
+          <span id="taf-timeline-src" class="meta">Source : TAF voisins</span>
         </div>
         <div id="timeline-24h" class="timeline"></div>
         <div id="hourly-strip" class="hourly-grid"></div>
@@ -1437,7 +1439,7 @@
     </section>
 
     <p class="footer-note reveal-item">
-      LFPL n'émet pas de METAR/TAF direct : données issues des stations voisines (LFPB, LFPG, LFPM, LFPO) et modèles numériques. Plafonds 24h en <strong>ft</strong> estimés (approx. 400 ft × ΔT-Td quand couche basse présente). Confirmer sur Aéroweb (aviation.meteo.fr), SIA/NOTAM et TEMSI.
+      LFPL n'émet pas de METAR/TAF direct : METAR instantanés sur voisins (LFPB, LFPG, LFPM, LFPO), évolution 24h dérivée des <strong>TAF voisins</strong> (base, BECMG, TEMPO, PROB) et vents/iso 0°C des modèles numériques. Confirmer sur Aéroweb (aviation.meteo.fr), SIA/NOTAM et TEMSI.
     </p>
   </div>
 
@@ -2335,74 +2337,363 @@
       return items.slice(0, 6);
     }
 
-    function classifyHourlyVfr(h) {
-      const ceil = typeof h.ceil_ft === "number" ? h.ceil_ft : null;
-      if (ceil === null) {
-        return { code: "VFR", tileClass: "hour-vfr", badgeClass: "hour-cat-vfr" };
+    function parseDdHhToDate(ddHh, refDate) {
+      if (!/^\d{4}$/.test(ddHh)) return null;
+      const day = parseInt(ddHh.slice(0, 2), 10);
+      const hh = parseInt(ddHh.slice(2, 4), 10);
+      if (hh === 24) {
+        return new Date(Date.UTC(refDate.getUTCFullYear(), refDate.getUTCMonth(), day, 24, 0, 0));
       }
-      if (ceil < 1000) {
+      let dt = new Date(Date.UTC(refDate.getUTCFullYear(), refDate.getUTCMonth(), day, hh, 0, 0));
+      const diffHours = (dt.getTime() - refDate.getTime()) / 3600000;
+      if (diffHours < -36 * 24) {
+        dt = new Date(Date.UTC(refDate.getUTCFullYear(), refDate.getUTCMonth() + 1, day, hh, 0, 0));
+      } else if (diffHours > 36 * 24) {
+        dt = new Date(Date.UTC(refDate.getUTCFullYear(), refDate.getUTCMonth() - 1, day, hh, 0, 0));
+      }
+      return dt;
+    }
+
+    function parseChunkConditions(chunk = "") {
+      const upper = (chunk || "").toUpperCase();
+      const cavok = upper.includes("CAVOK");
+
+      let ceilFt = null;
+      const clMatches = [...upper.matchAll(/\b(BKN|OVC|VV)(\d{3}|\/\/\/)\b/g)];
+      for (const m of clMatches) {
+        if (m[2] === "///") {
+          ceilFt = ceilFt === null ? 200 : Math.min(ceilFt, 200);
+        } else {
+          const ft = parseInt(m[2], 10) * 100;
+          ceilFt = ceilFt === null ? ft : Math.min(ceilFt, ft);
+        }
+      }
+
+      let visMeters = cavok ? 10000 : null;
+      const cleaned = upper.replace(/\b\d{4}\/\d{4}\b/g, " ").replace(/\b\d{6}\b/g, " ");
+      const mVis = cleaned.match(/\b(9999|P?\d{4})\b/);
+      if (mVis) {
+        if (mVis[1] === "9999") visMeters = 10000;
+        else if (mVis[1].startsWith("P")) visMeters = parseInt(mVis[1].slice(1), 10) + 100;
+        else visMeters = parseInt(mVis[1], 10);
+      }
+
+      const hasFg = /\bFG\b/.test(cleaned);
+      const hasBr = /\bBR\b/.test(cleaned);
+      const mWind = cleaned.match(/\b(VRB|\d{3})(\d{2,3})(?:G(\d{2,3}))?KT\b/);
+      const windStr = mWind
+        ? `${mWind[1] === "VRB" ? "VRB" : mWind[1].padStart(3, "0")}/${parseInt(mWind[2], 10)}k`
+        : null;
+
+      return { cavok, ceilFt, visMeters, hasFg, hasBr, windStr };
+    }
+
+    function classifyTafCond(cond) {
+      if (!cond) return { code: "VFR", tileClass: "hour-vfr", badgeClass: "hour-cat-vfr" };
+      if (
+        cond.hasFg ||
+        (typeof cond.ceilFt === "number" && cond.ceilFt < 1000) ||
+        (typeof cond.visMeters === "number" && cond.visMeters < 1600)
+      ) {
         return { code: "IFR", tileClass: "hour-ifr", badgeClass: "hour-cat-ifr" };
       }
-      if (ceil < 2500) {
+      if (
+        (typeof cond.ceilFt === "number" && cond.ceilFt < 2500) ||
+        (typeof cond.visMeters === "number" && cond.visMeters < 5000)
+      ) {
         return { code: "MVFR", tileClass: "hour-mvfr", badgeClass: "hour-cat-mvfr" };
       }
       return { code: "VFR", tileClass: "hour-vfr", badgeClass: "hour-cat-vfr" };
     }
 
-    function build24hSlots(hourly24 = []) {
-      function summarizeHours(hoursList, title) {
-        if (!Array.isArray(hoursList) || !hoursList.length) {
-          return { slot: title, cls: "t-VFR", text: "Données horaire modèle indisponibles." };
+    function parseSingleTafSegments(rawTAF = "", refDate = new Date()) {
+      const txt = (rawTAF || "").toUpperCase().replace(/=+/g, " ").trim();
+      if (!txt) return [];
+
+      let validStart = new Date(refDate.getTime() - 2 * 3600000);
+      let validEnd = new Date(refDate.getTime() + 24 * 3600000);
+      const mVal = txt.match(/\b(\d{4})\/(\d{4})\b/);
+      if (mVal) {
+        const s = parseDdHhToDate(mVal[1], refDate);
+        const e = parseDdHhToDate(mVal[2], refDate);
+        if (s && e) {
+          validStart = s;
+          validEnd = e;
         }
-        const ceils = hoursList.map((h) => h.ceil_ft).filter((v) => typeof v === "number");
+      }
+
+      const tokenRegex = /(PROB(?:30|40)\s+)?(BECMG|TEMPO|FM\d{6})\s+(\d{4}\/\d{4})?/g;
+      const markers = [];
+      let m;
+      while ((m = tokenRegex.exec(txt)) !== null) {
+        markers.push({
+          index: m.index,
+          endIndex: tokenRegex.lastIndex,
+          prob: (m[1] || "").trim(),
+          kind: m[2],
+          winStr: m[3] || ""
+        });
+      }
+
+      const baseRaw = markers.length ? txt.slice(0, markers[0].index) : txt;
+      const baseCond = parseChunkConditions(baseRaw);
+
+      const segments = [
+        {
+          type: "BASE",
+          label: "",
+          start: validStart,
+          end: validEnd,
+          cond: baseCond
+        }
+      ];
+
+      for (let i = 0; i < markers.length; i++) {
+        const cur = markers[i];
+        const nextIdx = i + 1 < markers.length ? markers[i + 1].index : txt.length;
+        const body = txt.slice(cur.endIndex, nextIdx);
+        const partCond = parseChunkConditions(body);
+
+        if (cur.kind.startsWith("FM")) {
+          const fmMatch = cur.kind.match(/^FM(\d{2})(\d{2})(\d{2})$/);
+          if (fmMatch) {
+            const fmDay = parseInt(fmMatch[1], 10);
+            const fmHh = parseInt(fmMatch[2], 10);
+            const fmDt = new Date(Date.UTC(refDate.getUTCFullYear(), refDate.getUTCMonth(), fmDay, fmHh, 0, 0));
+            const prevBase = segments.filter((s) => s.type === "BASE").pop();
+            if (prevBase) prevBase.end = fmDt;
+            segments.push({
+              type: "BASE",
+              label: "",
+              start: fmDt,
+              end: validEnd,
+              cond: {
+                cavok: partCond.cavok,
+                ceilFt: partCond.ceilFt !== null ? partCond.ceilFt : (partCond.cavok ? null : prevBase?.cond.ceilFt ?? null),
+                visMeters: partCond.visMeters !== null ? partCond.visMeters : prevBase?.cond.visMeters ?? null,
+                hasFg: partCond.hasFg,
+                hasBr: partCond.hasBr,
+                windStr: partCond.windStr || prevBase?.cond.windStr || null
+              }
+            });
+          }
+          continue;
+        }
+
+        const partsWin = cur.winStr.split("/");
+        const sDt = parseDdHhToDate(partsWin[0], refDate);
+        const eDt = parseDdHhToDate(partsWin[1], refDate);
+        if (!sDt || !eDt) continue;
+
+        if (cur.kind === "BECMG") {
+          const prevBase = segments.filter((s) => s.type === "BASE").pop();
+          if (prevBase && sDt < prevBase.end) {
+            prevBase.end = sDt;
+          }
+          segments.push({
+            type: "BASE",
+            label: "BECMG",
+            start: eDt,
+            end: validEnd,
+            cond: {
+              cavok: partCond.cavok,
+              ceilFt: partCond.ceilFt !== null ? partCond.ceilFt : (partCond.cavok ? null : prevBase?.cond.ceilFt ?? null),
+              visMeters: partCond.visMeters !== null ? partCond.visMeters : prevBase?.cond.visMeters ?? null,
+              hasFg: partCond.hasFg,
+              hasBr: partCond.hasBr,
+              windStr: partCond.windStr || prevBase?.cond.windStr || null
+            }
+          });
+        } else if (cur.kind === "TEMPO") {
+          const tag = cur.prob ? `${cur.prob} TEMPO` : "TEMPO";
+          segments.push({
+            type: "TEMPO",
+            label: tag,
+            start: sDt,
+            end: eDt,
+            cond: partCond
+          });
+        }
+      }
+
+      return segments;
+    }
+
+    function evaluateTafAtTime(segments, targetDate) {
+      const t = targetDate.getTime();
+      let activeBase = null;
+      for (const s of segments) {
+        if (s.type === "BASE" && t >= s.start.getTime() && t < s.end.getTime()) {
+          activeBase = s;
+        }
+      }
+      if (!activeBase) {
+        const bases = segments.filter((s) => s.type === "BASE");
+        activeBase = bases[bases.length - 1] || { cond: { ceilFt: null, visMeters: 10000, hasFg: false, windStr: null } };
+      }
+
+      let ceilFt = activeBase.cond.ceilFt;
+      let visMeters = activeBase.cond.visMeters;
+      let hasFg = activeBase.cond.hasFg;
+      let windStr = activeBase.cond.windStr;
+      const tags = [];
+
+      for (const s of segments) {
+        if (s.type === "TEMPO" && t >= s.start.getTime() && t <= s.end.getTime()) {
+          if (s.label) tags.push(s.label);
+          if (typeof s.cond.ceilFt === "number") {
+            ceilFt = ceilFt === null ? s.cond.ceilFt : Math.min(ceilFt, s.cond.ceilFt);
+          }
+          if (typeof s.cond.visMeters === "number") {
+            visMeters = visMeters === null ? s.cond.visMeters : Math.min(visMeters, s.cond.visMeters);
+          }
+          if (s.cond.hasFg) hasFg = true;
+          if (s.cond.windStr) windStr = s.cond.windStr;
+        }
+      }
+
+      return {
+        ceilFt,
+        visMeters,
+        hasFg,
+        windStr,
+        trendTag: tags.length ? tags[tags.length - 1] : (activeBase.label || "")
+      };
+    }
+
+    function build24hFromTafs(tafs = [], wintem = null, refIso = "") {
+      const refDate = refIso ? new Date(refIso) : new Date();
+      const baseMs = Number.isNaN(refDate.getTime()) ? Date.now() : refDate.getTime();
+      const startHourDate = new Date(Math.floor(baseMs / 3600000) * 3600000);
+
+      const priorityOrder = ["LFPL", "LFPB", "LFPO", "LFPG", "LFPM"];
+      const validTafs = (Array.isArray(tafs) ? tafs : [])
+        .filter((t) => t && t.rawTAF)
+        .sort((a, b) => {
+          const ia = priorityOrder.indexOf((a.icaoId || "").toUpperCase());
+          const ib = priorityOrder.indexOf((b.icaoId || "").toUpperCase());
+          return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+        });
+
+      const parsedTafs = validTafs.map((t) => ({
+        icaoId: t.icaoId,
+        segments: parseSingleTafSegments(t.rawTAF, startHourDate)
+      }));
+
+      const iso0Now = wintem && typeof wintem.iso0_ft === "number" ? wintem.iso0_ft : null;
+      const w0 = currentWintemLevels && currentWintemLevels[0];
+
+      const points = [];
+      for (let hOffset = 0; hOffset < 24; hOffset += 2) {
+        const slotDate = new Date(startHourDate.getTime() + hOffset * 3600000);
+        const timeIso = slotDate.toISOString();
+
+        let chosenCeilFt = null;
+        let chosenVisMeters = null;
+        let chosenFg = false;
+        let chosenWind = null;
+        let chosenTag = "";
+        let chosenSrc = "";
+
+        for (const pt of parsedTafs) {
+          const ev = evaluateTafAtTime(pt.segments, slotDate);
+          if (!chosenSrc && ev.windStr) {
+            chosenWind = ev.windStr;
+            chosenSrc = pt.icaoId;
+          }
+          if (ev.hasFg) chosenFg = true;
+          if (typeof ev.visMeters === "number") {
+            chosenVisMeters = chosenVisMeters === null ? ev.visMeters : Math.min(chosenVisMeters, ev.visMeters);
+          }
+          if (typeof ev.ceilFt === "number") {
+            if (chosenCeilFt === null || ev.ceilFt < chosenCeilFt) {
+              chosenCeilFt = ev.ceilFt;
+              if (ev.trendTag) chosenTag = ev.trendTag;
+            }
+          } else if (ev.trendTag && !chosenTag) {
+            chosenTag = ev.trendTag;
+          }
+        }
+
+        if (!chosenWind && w0 && typeof w0.wdir === "number" && typeof w0.wspd === "number") {
+          chosenWind = `${String(Math.round(w0.wdir)).padStart(3, "0")}/${Math.round(w0.wspd)}k`;
+        }
+
+        points.push({
+          time: timeIso,
+          ceil_ft: chosenCeilFt,
+          vis_m: chosenVisMeters,
+          has_fg: chosenFg,
+          wind_str: chosenWind || "--",
+          trend_tag: chosenTag,
+          src_station: chosenSrc,
+          iso0_ft: iso0Now
+        });
+      }
+
+      return {
+        points,
+        sourceStations: parsedTafs.map((p) => p.icaoId)
+      };
+    }
+
+    function build24hSlotsFromTafPoints(points = []) {
+      function summarizeWindow(list, title) {
+        if (!Array.isArray(list) || !list.length) {
+          return { slot: title, cls: "t-VFR", text: "Pas de créneau TAF disponible." };
+        }
+        const ceils = list.map((p) => p.ceil_ft).filter((v) => typeof v === "number");
         const minCeil = ceils.length ? Math.min(...ceils) : null;
         const maxCeil = ceils.length ? Math.max(...ceils) : null;
-        const spreads = hoursList.map((h) => h.spread).filter((v) => typeof v === "number");
-        const minSpread = spreads.length ? Math.min(...spreads) : null;
-        const temps = hoursList.map((h) => h.temp_c).filter((v) => typeof v === "number");
-        const minTemp = temps.length ? Math.min(...temps) : null;
+        const minVis = list.map((p) => p.vis_m).filter((v) => typeof v === "number");
+        const lowestVis = minVis.length ? Math.min(...minVis) : null;
+        const hasTempo = list.some((p) => Boolean(p.trend_tag));
+        const hasFg = list.some((p) => p.has_fg);
 
-        const cats = hoursList.map((h) => classifyHourlyVfr(h).code);
+        const cats = list.map((p) => classifyTafCond({
+          ceilFt: p.ceil_ft,
+          visMeters: p.vis_m,
+          hasFg: p.has_fg
+        }).code);
+
         let cls = "t-VFR";
         if (cats.includes("IFR")) cls = "t-IFR";
         else if (cats.includes("MVFR")) cls = "t-MVFR";
 
-        let ceilTxt = "Pas de couche basse (<5000 ft)";
+        let ceilTxt = "CAVOK / pas de plafond bas (<5000 ft)";
         if (minCeil !== null && maxCeil !== null) {
           ceilTxt = minCeil === maxCeil
-            ? `Plafond estimé ~${minCeil} ft`
-            : `Plafonds estimés ${minCeil}–${maxCeil} ft`;
+            ? `Plafond TAF ~${minCeil} ft`
+            : `Plafonds TAF ${minCeil}–${maxCeil} ft`;
         }
 
-        const humTxt = minSpread !== null && minSpread <= 1.5
-          ? ` • ΔT-Td min ${minSpread.toFixed(1)}°C (${minTemp !== null && minTemp <= 2 ? "brume/giv." : "brume/condensation"})`
-          : "";
+        const extra = [];
+        if (hasFg) extra.push("FG");
+        else if (lowestVis !== null && lowestVis < 5000) extra.push(`visi ${lowestVis} m`);
+        if (hasTempo) extra.push("évolutions TEMPO/BECMG");
 
         return {
           slot: title,
           cls,
-          text: `${ceilTxt}${humTxt}.`
+          text: `${ceilTxt}${extra.length ? ` • ${extra.join(" • ")}` : ""}.`
         };
       }
 
       const nowUtcHour = new Date().getUTCHours();
-
-      const nightHours = hourly24.filter((h) => {
-        const hh = parseInt((h.time || "").slice(11, 13), 10);
+      const slotNight = summarizeWindow(points.filter((p) => {
+        const hh = parseInt((p.time || "").slice(11, 13), 10);
         return !Number.isNaN(hh) && (hh >= 18 || hh < 6);
-      });
-      const morningHours = hourly24.filter((h) => {
-        const hh = parseInt((h.time || "").slice(11, 13), 10);
-        return !Number.isNaN(hh) && hh >= 6 && hh < 12;
-      });
-      const afternoonHours = hourly24.filter((h) => {
-        const hh = parseInt((h.time || "").slice(11, 13), 10);
-        return !Number.isNaN(hh) && hh >= 12 && hh < 18;
-      });
+      }), "SOIR / NUIT (18–06Z)");
 
-      const slotNight = summarizeHours(nightHours, "SOIR / NUIT (18–06Z)");
-      const slotMorning = summarizeHours(morningHours, "MATIN (06–12Z)");
-      const slotAfternoon = summarizeHours(afternoonHours, "APRÈS-MIDI (12–18Z)");
+      const slotMorning = summarizeWindow(points.filter((p) => {
+        const hh = parseInt((p.time || "").slice(11, 13), 10);
+        return !Number.isNaN(hh) && hh >= 6 && hh < 12;
+      }), "MATIN (06–12Z)");
+
+      const slotAfternoon = summarizeWindow(points.filter((p) => {
+        const hh = parseInt((p.time || "").slice(11, 13), 10);
+        return !Number.isNaN(hh) && hh >= 12 && hh < 18;
+      }), "APRÈS-MIDI (12–18Z)");
 
       if (nowUtcHour >= 18 || nowUtcHour < 6) {
         return [slotNight, slotMorning, slotAfternoon];
@@ -2413,22 +2704,25 @@
       return [slotAfternoon, slotNight, slotMorning];
     }
 
-    function renderHourlyStrip(hourly24 = []) {
+    function renderHourlyStripFromTaf(points = []) {
       const strip = document.getElementById("hourly-strip");
-      if (!Array.isArray(hourly24) || !hourly24.length) {
-        strip.innerHTML = `<div class="meta">Frise horaire modèle indisponible.</div>`;
+      if (!Array.isArray(points) || !points.length) {
+        strip.innerHTML = `<div class="meta">Aucun TAF disponible pour la frise 24h.</div>`;
         return;
       }
 
-      strip.innerHTML = hourly24.slice(0, 12).map((h, i) => {
-        const hhUtc = (h.time || "").slice(11, 16) || "--:--";
-        const wDir = typeof h.wdir === "number" ? String(Math.round(h.wdir)).padStart(3, "0") : "---";
-        const wSpd = typeof h.wspd === "number" ? Math.round(h.wspd) : "--";
-        const spreadTxt = typeof h.spread === "number" ? `${h.spread.toFixed(1)}°` : "N/A";
-        const spreadAlert = typeof h.spread === "number" && h.spread <= 1.5 ? "dew-alert" : "";
-        const ceilTxt = typeof h.ceil_ft === "number" ? `~${Math.round(h.ceil_ft / 100) * 100}ft` : "N/A";
-        const isoTxt = typeof h.iso0_ft === "number" ? `${Math.round(h.iso0_ft / 100) * 100}ft` : "N/A";
-        const vfr = classifyHourlyVfr(h);
+      strip.innerHTML = points.slice(0, 12).map((p, i) => {
+        const hhUtc = (p.time || "").slice(11, 16) || "--:--";
+        const ceilTxt = typeof p.ceil_ft === "number" ? `${p.ceil_ft}ft` : "CAVOK/N/A";
+        const visTxt = typeof p.vis_m === "number"
+          ? (p.vis_m >= 9999 ? ">=10km" : `${p.vis_m}m`)
+          : "N/A";
+        const tagSuffix = p.trend_tag ? ` • ${p.trend_tag}` : "";
+        const vfr = classifyTafCond({
+          ceilFt: p.ceil_ft,
+          visMeters: p.vis_m,
+          hasFg: p.has_fg
+        });
 
         return `
           <div class="hour-tile ${vfr.tileClass} reveal-item" style="transition-delay:${Math.min(i * 30, 300)}ms;">
@@ -2436,16 +2730,16 @@
               <span>${hhUtc}Z</span>
               <span class="hour-cat ${vfr.badgeClass}">${vfr.code}</span>
             </div>
-            <div class="hour-line" style="color:var(--blue); font-weight:700;">${wDir}°/${wSpd}k</div>
+            <div class="hour-line" style="color:var(--blue); font-weight:700;">${p.wind_str || "--"}</div>
             <div class="hour-line">Plaf : <strong style="color:var(--text);">${ceilTxt}</strong></div>
-            <div class="hour-line">T-Td : <span class="${spreadAlert}">${spreadTxt}</span> • 0°C ${isoTxt}</div>
+            <div class="hour-line">Visi : ${visTxt}${tagSuffix}</div>
           </div>
         `;
       }).join("");
     }
 
     function renderDashboard(data, isLive, errorMsg = "") {
-      const { metars = [], tafs = [], wintem = null, hourly24 = [], generatedAt = "" } = data;
+      const { metars = [], tafs = [], wintem = null, generatedAt = "" } = data;
       const dt = generatedAt ? new Date(generatedAt) : new Date();
       lastGeneratedAtIso = Number.isNaN(dt.getTime()) ? "" : dt.toISOString();
       latestMetarUtcInfo = extractLatestMetarUtcInfo(metars, lastGeneratedAtIso);
@@ -2566,35 +2860,6 @@
         </div>
       `).join("");
 
-      const tlContainer = document.getElementById("timeline-24h");
-      tlContainer.innerHTML = build24hSlots(hourly24).map((s) => `
-        <div class="slot">
-          <div class="slot-head ${s.cls}">${s.slot}</div>
-          <div class="slot-body">${s.text}</div>
-        </div>
-      `).join("");
-
-      renderHourlyStrip(hourly24);
-
-      const lfpl = metars.find((m) => m.icaoId === "LFPL");
-      const rwyMain = document.getElementById("rwy-main");
-      const rwySub = document.getElementById("rwy-sub");
-      liveWindSnapshot = computeCurrentWindReference(metars);
-
-      if (lfpl) {
-        const comp = calculVentPiste(lfpl.wdir, lfpl.wspd, lfpl.wgst);
-        const tdInfo = extractTempDewpointQnh(lfpl.rawOb);
-        rwyMain.textContent = comp
-          ? `Piste ${comp.piste} • Travers ${comp.travers} kt • Face ${comp.face} kt`
-          : "Vent calme / variable";
-        rwySub.textContent = `Réf ${comp ? comp.vref : 0} kt (${extractMetarTime(lfpl.rawOb)}) • ${tdInfo.qnh}`;
-      } else {
-        rwyMain.textContent = `Réf vent LFPL : ${String(liveWindSnapshot.wdir).padStart(3, "0")}° / ${liveWindSnapshot.wspd} kt`;
-        rwySub.textContent = `Sans METAR LFPL — ${liveWindSnapshot.sourceLabel}.`;
-      }
-
-      applyWindSnapshotToControls(liveWindSnapshot);
-
       const wMeta = document.getElementById("wintem-meta");
       const wBody = document.getElementById("wintem-body");
       if (wintem && Array.isArray(wintem.levels)) {
@@ -2617,6 +2882,42 @@
         wBody.innerHTML = "";
       }
 
+      const taf24 = build24hFromTafs(tafs, wintem, lastGeneratedAtIso);
+      const tafSrcEl = document.getElementById("taf-timeline-src");
+      if (tafSrcEl) {
+        tafSrcEl.textContent = taf24.sourceStations.length
+          ? `TAF : ${taf24.sourceStations.join(", ")}`
+          : "Aucun TAF";
+      }
+
+      const tlContainer = document.getElementById("timeline-24h");
+      tlContainer.innerHTML = build24hSlotsFromTafPoints(taf24.points).map((s) => `
+        <div class="slot">
+          <div class="slot-head ${s.cls}">${s.slot}</div>
+          <div class="slot-body">${s.text}</div>
+        </div>
+      `).join("");
+
+      renderHourlyStripFromTaf(taf24.points);
+
+      const lfpl = metars.find((m) => m.icaoId === "LFPL");
+      const rwyMain = document.getElementById("rwy-main");
+      const rwySub = document.getElementById("rwy-sub");
+      liveWindSnapshot = computeCurrentWindReference(metars);
+
+      if (lfpl) {
+        const comp = calculVentPiste(lfpl.wdir, lfpl.wspd, lfpl.wgst);
+        const tdInfo = extractTempDewpointQnh(lfpl.rawOb);
+        rwyMain.textContent = comp
+          ? `Piste ${comp.piste} • Travers ${comp.travers} kt • Face ${comp.face} kt`
+          : "Vent calme / variable";
+        rwySub.textContent = `Réf ${comp ? comp.vref : 0} kt (${extractMetarTime(lfpl.rawOb)}) • ${tdInfo.qnh}`;
+      } else {
+        rwyMain.textContent = `Réf vent LFPL : ${String(liveWindSnapshot.wdir).padStart(3, "0")}° / ${liveWindSnapshot.wspd} kt`;
+        rwySub.textContent = `Sans METAR LFPL — ${liveWindSnapshot.sourceLabel}.`;
+      }
+
+      applyWindSnapshotToControls(liveWindSnapshot);
       updateNavCalculator();
 
       const mInst = document.getElementById("metar-instant");
@@ -2697,7 +2998,6 @@
         const metars = Array.isArray(payload.metars) ? payload.metars : FALLBACK_DATA.metars;
         const tafs = Array.isArray(payload.tafs) ? payload.tafs : FALLBACK_DATA.tafs;
         let wintem = FALLBACK_DATA.wintem;
-        let hourly24 = FALLBACK_DATA.hourly24;
 
         const wJson = payload.wJson;
         if (wJson && wJson.hourly && Array.isArray(wJson.hourly.time)) {
@@ -2730,32 +3030,6 @@
               }
             ]
           };
-
-          hourly24 = [];
-          const endIdx = Math.min(startIdx + 24, wJson.hourly.time.length);
-          for (let i = startIdx; i < endIdx; i += 2) {
-            const t2 = wJson.hourly.temperature_2m?.[i];
-            const td2 = wJson.hourly.dew_point_2m?.[i];
-            const spread = (typeof t2 === "number" && typeof td2 === "number") ? (t2 - td2) : null;
-            const isoM = wJson.hourly.freezing_level_height?.[i];
-            const lowCl = wJson.hourly.cloud_cover_low?.[i];
-
-            let estCeilFt = null;
-            if (typeof lowCl === "number" && lowCl >= 25 && typeof spread === "number") {
-              const rawFt = Math.max(300, Math.min(4500, Math.round(Math.max(0.75, spread) * 400)));
-              estCeilFt = Math.round(rawFt / 100) * 100;
-            }
-
-            hourly24.push({
-              time: wJson.hourly.time[i],
-              wdir: wJson.hourly.wind_direction_10m?.[i],
-              wspd: wJson.hourly.wind_speed_10m?.[i],
-              spread,
-              temp_c: typeof t2 === "number" ? t2 : null,
-              iso0_ft: typeof isoM === "number" ? Math.round(isoM * 3.28084) : null,
-              ceil_ft: estCeilFt
-            });
-          }
         }
 
         const isLive = Boolean(payload.metars || payload.tafs || payload.wJson);
@@ -2764,8 +3038,7 @@
             generatedAt: new Date().toISOString(),
             metars,
             tafs,
-            wintem,
-            hourly24
+            wintem
           },
           isLive,
           isLive ? "" : "Sources indisponibles"
