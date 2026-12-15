@@ -1177,7 +1177,7 @@
 
       <div class="card reveal-item">
         <div class="card-header-row">
-          <p class="card-title">Évolution sur 24h (Synthèse Modèle &amp; Frise Horaire)</p>
+          <p class="card-title">Évolution sur 24h (Plafonds Estimés en ft &amp; Frise)</p>
         </div>
         <div id="timeline-24h" class="timeline"></div>
         <div id="hourly-strip" class="hourly-grid"></div>
@@ -1242,7 +1242,7 @@
           </div>
 
           <div class="scene3d-legend">
-            <strong>Lecture 3D :</strong> piste <code>08/26</code> (repère bleu sur le QFU retenu), flèche <strong>ambre</strong> = sens de déplacement du vent, disque <strong>horizontal</strong> = repère visuel de plafond (rouge &lt; 1 200 ft, ambre &lt; 2 500 ft, bleu ≥ 2 500 ft).
+            <strong>Lecture 3D :</strong> piste <code>08/26</code> (repère bleu sur le QFU retenu), flèche <strong>ambre</strong> = sens de déplacement du vent, disque <strong>horizontal</strong> = repère visuel de plafond en <code>ft</code> (rouge &lt; 1 200 ft, ambre &lt; 2 500 ft, bleu ≥ 2 500 ft).
           </div>
         </div>
 
@@ -1437,7 +1437,7 @@
     </section>
 
     <p class="footer-note reveal-item">
-      LFPL n'émet pas de METAR/TAF direct : données issues des stations voisines (LFPB, LFPG, LFPM, LFPO) et modèles numériques. Confirmer sur Aéroweb (aviation.meteo.fr), SIA/NOTAM et TEMSI.
+      LFPL n'émet pas de METAR/TAF direct : données issues des stations voisines (LFPB, LFPG, LFPM, LFPO) et modèles numériques. Plafonds 24h en <strong>ft</strong> estimés (approx. 400 ft × ΔT-Td quand couche basse présente). Confirmer sur Aéroweb (aviation.meteo.fr), SIA/NOTAM et TEMSI.
     </p>
   </div>
 
@@ -2336,14 +2336,14 @@
     }
 
     function classifyHourlyVfr(h) {
-      const lowCl = typeof h.low_cloud === "number" ? h.low_cloud : null;
-      const spread = typeof h.spread === "number" ? h.spread : null;
-      const tempC = typeof h.temp_c === "number" ? h.temp_c : null;
-
-      if (lowCl !== null && lowCl >= 80 && spread !== null && spread <= 1 && (tempC === null || tempC <= 8)) {
+      const ceil = typeof h.ceil_ft === "number" ? h.ceil_ft : null;
+      if (ceil === null) {
+        return { code: "VFR", tileClass: "hour-vfr", badgeClass: "hour-cat-vfr" };
+      }
+      if (ceil < 1000) {
         return { code: "IFR", tileClass: "hour-ifr", badgeClass: "hour-cat-ifr" };
       }
-      if ((lowCl !== null && lowCl >= 75 && spread !== null && spread <= 1.5) || (spread !== null && spread <= 0.5)) {
+      if (ceil < 2500) {
         return { code: "MVFR", tileClass: "hour-mvfr", badgeClass: "hour-cat-mvfr" };
       }
       return { code: "VFR", tileClass: "hour-vfr", badgeClass: "hour-cat-vfr" };
@@ -2354,8 +2354,9 @@
         if (!Array.isArray(hoursList) || !hoursList.length) {
           return { slot: title, cls: "t-VFR", text: "Données horaire modèle indisponibles." };
         }
-        const lowVals = hoursList.map((h) => h.low_cloud).filter((v) => typeof v === "number");
-        const maxLow = lowVals.length ? Math.max(...lowVals) : null;
+        const ceils = hoursList.map((h) => h.ceil_ft).filter((v) => typeof v === "number");
+        const minCeil = ceils.length ? Math.min(...ceils) : null;
+        const maxCeil = ceils.length ? Math.max(...ceils) : null;
         const spreads = hoursList.map((h) => h.spread).filter((v) => typeof v === "number");
         const minSpread = spreads.length ? Math.min(...spreads) : null;
         const temps = hoursList.map((h) => h.temp_c).filter((v) => typeof v === "number");
@@ -2366,7 +2367,13 @@
         if (cats.includes("IFR")) cls = "t-IFR";
         else if (cats.includes("MVFR")) cls = "t-MVFR";
 
-        const lowTxt = maxLow !== null ? `Nuages bas max ~${Math.round(maxLow)}%` : "Couverture basse N/A";
+        let ceilTxt = "Pas de couche basse (<5000 ft)";
+        if (minCeil !== null && maxCeil !== null) {
+          ceilTxt = minCeil === maxCeil
+            ? `Plafond estimé ~${minCeil} ft`
+            : `Plafonds estimés ${minCeil}–${maxCeil} ft`;
+        }
+
         const humTxt = minSpread !== null && minSpread <= 1.5
           ? ` • ΔT-Td min ${minSpread.toFixed(1)}°C (${minTemp !== null && minTemp <= 2 ? "brume/giv." : "brume/condensation"})`
           : "";
@@ -2374,7 +2381,7 @@
         return {
           slot: title,
           cls,
-          text: `${lowTxt}${humTxt}.`
+          text: `${ceilTxt}${humTxt}.`
         };
       }
 
@@ -2419,7 +2426,7 @@
         const wSpd = typeof h.wspd === "number" ? Math.round(h.wspd) : "--";
         const spreadTxt = typeof h.spread === "number" ? `${h.spread.toFixed(1)}°` : "N/A";
         const spreadAlert = typeof h.spread === "number" && h.spread <= 1.5 ? "dew-alert" : "";
-        const lowTxt = typeof h.low_cloud === "number" ? `${Math.round(h.low_cloud)}%` : "N/A";
+        const ceilTxt = typeof h.ceil_ft === "number" ? `~${Math.round(h.ceil_ft / 100) * 100}ft` : "N/A";
         const isoTxt = typeof h.iso0_ft === "number" ? `${Math.round(h.iso0_ft / 100) * 100}ft` : "N/A";
         const vfr = classifyHourlyVfr(h);
 
@@ -2430,7 +2437,7 @@
               <span class="hour-cat ${vfr.badgeClass}">${vfr.code}</span>
             </div>
             <div class="hour-line" style="color:var(--blue); font-weight:700;">${wDir}°/${wSpd}k</div>
-            <div class="hour-line">Bas : <strong style="color:var(--text);">${lowTxt}</strong></div>
+            <div class="hour-line">Plaf : <strong style="color:var(--text);">${ceilTxt}</strong></div>
             <div class="hour-line">T-Td : <span class="${spreadAlert}">${spreadTxt}</span> • 0°C ${isoTxt}</div>
           </div>
         `;
@@ -2733,6 +2740,12 @@
             const isoM = wJson.hourly.freezing_level_height?.[i];
             const lowCl = wJson.hourly.cloud_cover_low?.[i];
 
+            let estCeilFt = null;
+            if (typeof lowCl === "number" && lowCl >= 25 && typeof spread === "number") {
+              const rawFt = Math.max(300, Math.min(4500, Math.round(Math.max(0.75, spread) * 400)));
+              estCeilFt = Math.round(rawFt / 100) * 100;
+            }
+
             hourly24.push({
               time: wJson.hourly.time[i],
               wdir: wJson.hourly.wind_direction_10m?.[i],
@@ -2740,7 +2753,7 @@
               spread,
               temp_c: typeof t2 === "number" ? t2 : null,
               iso0_ft: typeof isoM === "number" ? Math.round(isoM * 3.28084) : null,
-              low_cloud: typeof lowCl === "number" ? lowCl : null
+              ceil_ft: estCeilFt
             });
           }
         }
