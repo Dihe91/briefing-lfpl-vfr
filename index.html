@@ -1569,10 +1569,11 @@
         goBox.style.borderLeftColor = "var(--amber)";
         goLabel.className = "go-label t-MVFR";
         goLabel.textContent = "MARGINAL (MVFR)";
-        const lowCeilTriggered = typeof lowestCeilingFt === "number" && lowestCeilingFt < 1500;
-        goSub.textContent = lowCeilTriggered
-          ? `Plafond <1500 ft sur voisins.${ceilNote}${spreadNote} Voir TEMPO & TEMSI.`
-          : `Catégorie MVFR/IFR signalée sur voisins.${ceilNote}${spreadNote} Voir TEMPO & TEMSI.`;
+        const flagged = metars
+          .filter((m) => ["MVFR", "IFR", "LIFR"].includes(m.fltCat))
+          .map((m) => `${m.icaoId} (${m.fltCat})`);
+        const flaggedNote = flagged.length ? ` Stations : ${flagged.join(", ")}.` : "";
+        goSub.textContent = `Conditions marginales sur voisins.${flaggedNote}${ceilNote}${spreadNote} Voir TEMPO & TEMSI.`;
       } else if (cats.includes("VFR")) {
         goBox.style.borderLeftColor = "var(--green)";
         goLabel.className = "go-label t-VFR";
