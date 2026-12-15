@@ -76,7 +76,7 @@
       font-family: var(--mono);
     }
 
-    button, select, input {
+    button, select, input[type="number"] {
       background: var(--card-2);
       color: var(--text);
       border: 1px solid var(--border);
@@ -89,7 +89,7 @@
     button {
       background: var(--card);
       cursor: pointer;
-      transition: border-color 0.15s, background 0.15s;
+      transition: border-color 0.15s, background 0.15s, transform 0.1s;
     }
 
     button:hover {
@@ -103,9 +103,21 @@
       color: #e0f2fe;
     }
 
-    input, select {
+    button.reset-btn {
+      background: rgba(245, 158, 11, 0.14);
+      border-color: var(--amber);
+      color: #fef3c7;
+    }
+
+    input[type="number"], select {
       font-family: var(--mono);
+    }
+
+    input[type="range"] {
       width: 100%;
+      accent-color: var(--blue);
+      cursor: pointer;
+      margin: 6px 0 2px;
     }
 
     .status-banner {
@@ -214,32 +226,111 @@
       color: var(--muted);
     }
 
-    .calc-grid {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 8px;
-      margin-bottom: 10px;
-    }
-
-    .calc-field label {
-      display: block;
-      font-size: 10.5px;
-      color: var(--muted);
-      margin-bottom: 4px;
-    }
-
-    .calc-result {
+    /* Calculateur interactif avancé */
+    .xwind-panel {
       background: var(--card-2);
       border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 9px 12px;
-      font-size: 12.5px;
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+
+    .xwind-header {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      flex-wrap: wrap;
       gap: 8px;
-      margin-bottom: 14px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    .xwind-badge-live {
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.15);
+      color: var(--green);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+    }
+
+    .xwind-badge-sim {
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(245, 158, 11, 0.15);
+      color: var(--amber);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+    }
+
+    .xwind-layout {
+      display: grid;
+      grid-template-columns: 148px 1fr;
+      gap: 14px;
+      align-items: center;
+    }
+
+    .compass-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .controls-stack {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px 14px;
+    }
+
+    .slider-item label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .slider-val {
+      font-family: var(--mono);
+      color: var(--text);
+      font-weight: 700;
+    }
+
+    .xwind-metrics {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .metric-tile {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 9px 10px;
+    }
+
+    .metric-lbl {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      margin-bottom: 2px;
+    }
+
+    .metric-val {
+      font-family: var(--mono);
+      font-size: 15px;
+      font-weight: 800;
+    }
+
+    .metric-sub {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 1px;
     }
 
     .wintem-table {
@@ -342,7 +433,9 @@
       .grid-top,
       .grid-mid,
       .timeline,
-      .calc-grid {
+      .xwind-layout,
+      .controls-stack,
+      .xwind-metrics {
         grid-template-columns: 1fr;
       }
     }
@@ -353,16 +446,16 @@
         color: #111827;
         padding: 0;
       }
-      button, .status-banner {
+      button, .status-banner, input[type="range"] {
         display: none !important;
       }
-      .card, .slot, .rwy-box, .calc-result, .metar-row, .decoded-card {
+      .card, .slot, .rwy-box, .xwind-panel, .metric-tile, .metar-row, .decoded-card {
         background: #ffffff;
         border-color: #d1d5db;
         color: #111827;
         break-inside: avoid;
       }
-      .raw-line, .meta, .rwy-sub, .go-sub, .footer-note {
+      .raw-line, .meta, .rwy-sub, .go-sub, .footer-note, .metric-sub {
         color: #4b5563;
       }
       .fr-line, .slot-body, .rwy-main {
@@ -406,7 +499,7 @@
       </div>
     </section>
 
-    <!-- LIGNE 2 : PISTE 08/26 + CALCULATEUR TRAVERS + WINTEM + ÉTAT INSTANTANÉ -->
+    <!-- LIGNE 2 : PISTE 08/26 + CALCULATEUR INTERACTIF + WINTEM + ÉTAT INSTANTANÉ -->
     <section class="grid-mid">
       <div class="card">
         <p class="card-title">Piste 08/26 (LFPL), Calculateur Travers &amp; WINTEM</p>
@@ -415,32 +508,95 @@
           <div id="rwy-sub" class="rwy-sub">--</div>
         </div>
 
-        <!-- Calculateur interactif vent de travers -->
-        <div class="calc-grid">
-          <div class="calc-field">
-            <label for="calc-wdir">Vent (°)</label>
-            <input id="calc-wdir" type="number" min="0" max="360" step="10" value="210" />
+        <!-- Calculateur interactif avec boussole piste 08/26 et curseurs -->
+        <div class="xwind-panel">
+          <div class="xwind-header">
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <strong style="font-size:13px;">Calculateur Vent de Travers LFPL</strong>
+              <span id="xwind-mode-badge" class="xwind-badge-live">Conditions actuelles</span>
+            </div>
+            <button id="btn-reset-wind" class="reset-btn" type="button" style="display:none; padding:5px 10px;">
+              ↺ Remettre conditions actuelles
+            </button>
           </div>
-          <div class="calc-field">
-            <label for="calc-wspd">Vent (kt)</label>
-            <input id="calc-wspd" type="number" min="0" max="100" step="1" value="12" />
+
+          <div class="xwind-layout">
+            <div class="compass-wrap">
+              <svg id="compass-svg" width="136" height="136" viewBox="0 0 136 136" aria-label="Rose des vents piste 08/26">
+                <circle cx="68" cy="68" r="58" fill="#090e1a" stroke="#1e2d4a" stroke-width="2" />
+                <circle cx="68" cy="68" r="38" fill="none" stroke="#16223b" stroke-dasharray="3 3" stroke-width="1" />
+                <text x="68" y="18" text-anchor="middle" fill="#94a3b8" font-size="9.5" font-weight="700">N</text>
+                <text x="122" y="71" text-anchor="middle" fill="#94a3b8" font-size="9.5" font-weight="700">E</text>
+                <text x="68" y="126" text-anchor="middle" fill="#94a3b8" font-size="9.5" font-weight="700">S</text>
+                <text x="14" y="71" text-anchor="middle" fill="#94a3b8" font-size="9.5" font-weight="700">W</text>
+                <!-- Axe piste 08 / 26 (80° - 260°) -->
+                <line id="rwy-line" x1="20" y1="59" x2="116" y2="77" stroke="#38bdf8" stroke-width="5" stroke-linecap="round" opacity="0.65" />
+                <!-- Vecteur vent (pointe vers la direction d'où vient le vent / flèche d'écoulement) -->
+                <g id="wind-arrow" transform="rotate(180 68 68)">
+                  <line x1="68" y1="22" x2="68" y2="88" stroke="#f59e0b" stroke-width="2.5" stroke-linecap="round" />
+                  <polygon points="68,96 62,82 74,82" fill="#f59e0b" />
+                  <circle cx="68" cy="22" r="4" fill="#f59e0b" />
+                </g>
+              </svg>
+              <span id="compass-caption" class="meta" style="font-size:10.5px; margin-top:2px;">Axe 080° / 260°</span>
+            </div>
+
+            <div class="controls-stack">
+              <div class="slider-item">
+                <label for="slider-wdir">
+                  <span>Direction vent</span>
+                  <span id="lbl-wdir" class="slider-val">200°</span>
+                </label>
+                <input id="slider-wdir" type="range" min="0" max="360" step="5" value="200" />
+              </div>
+
+              <div class="slider-item">
+                <label for="slider-wspd">
+                  <span>Vitesse moyenne</span>
+                  <span id="lbl-wspd" class="slider-val">8 kt</span>
+                </label>
+                <input id="slider-wspd" type="range" min="0" max="45" step="1" value="8" />
+              </div>
+
+              <div class="slider-item">
+                <label for="slider-wgst">
+                  <span>Rafales (max)</span>
+                  <span id="lbl-wgst" class="slider-val">--</span>
+                </label>
+                <input id="slider-wgst" type="range" min="0" max="60" step="1" value="0" />
+              </div>
+
+              <div class="slider-item">
+                <label for="sel-rwy">
+                  <span>Piste LFPL</span>
+                  <span id="lbl-rwy-active" class="slider-val">Auto</span>
+                </label>
+                <select id="sel-rwy" style="margin-top:6px;">
+                  <option value="auto" selected>Auto (meilleur axe)</option>
+                  <option value="080">Piste 08 (QFU 080°)</option>
+                  <option value="260">Piste 26 (QFU 260°)</option>
+                </select>
+              </div>
+            </div>
           </div>
-          <div class="calc-field">
-            <label for="calc-wgst">Rafales (kt)</label>
-            <input id="calc-wgst" type="number" min="0" max="120" step="1" placeholder="--" />
+
+          <div class="xwind-metrics">
+            <div class="metric-tile" id="tile-xwind">
+              <div class="metric-lbl">Vent de travers</div>
+              <div id="val-xwind" class="metric-val">-- kt</div>
+              <div id="sub-xwind" class="metric-sub">Côté --</div>
+            </div>
+            <div class="metric-tile">
+              <div class="metric-lbl">Composante axe</div>
+              <div id="val-hwind" class="metric-val">-- kt</div>
+              <div id="sub-hwind" class="metric-sub">Face / Arrière</div>
+            </div>
+            <div class="metric-tile">
+              <div class="metric-lbl">Piste retenue</div>
+              <div id="val-rwy" class="metric-val" style="color:var(--blue);">QFU --</div>
+              <div id="sub-ref" class="metric-sub">Réf -- kt</div>
+            </div>
           </div>
-          <div class="calc-field">
-            <label for="calc-rwy">Piste LFPL</label>
-            <select id="calc-rwy">
-              <option value="auto" selected>Auto (08 / 26)</option>
-              <option value="080">Piste 08 (080°)</option>
-              <option value="260">Piste 26 (260°)</option>
-            </select>
-          </div>
-        </div>
-        <div id="calc-output" class="calc-result">
-          <span id="calc-summary" class="mono"><strong>Travers : -- kt</strong> • Face/Arrière : -- kt</span>
-          <span id="calc-rwy-badge" class="meta">Piste --</span>
         </div>
 
         <div id="wintem-meta" class="meta" style="margin-bottom: 8px;">WINTEM numérique : --</div>
@@ -591,9 +747,65 @@
       FC: "trombe"
     };
 
+    // Stocke les valeurs issues des conditions actuelles pour le bouton Reset
+    let liveWindSnapshot = {
+      wdir: 200,
+      wspd: 8,
+      wgst: null,
+      rwy: "auto",
+      sourceLabel: "Moyenne voisins"
+    };
+
     function catClass(cat) {
       if (["VFR", "MVFR", "IFR", "LIFR"].includes(cat)) return cat;
       return "UNK";
+    }
+
+    function computeCurrentWindReference(metars) {
+      const lfpl = metars.find((m) => m.icaoId === "LFPL");
+      if (lfpl && typeof lfpl.wdir === "number" && typeof lfpl.wspd === "number") {
+        return {
+          wdir: Math.round(lfpl.wdir),
+          wspd: Math.round(lfpl.wspd),
+          wgst: typeof lfpl.wgst === "number" ? Math.round(lfpl.wgst) : null,
+          rwy: "auto",
+          sourceLabel: `METAR LFPL (${extractMetarTime(lfpl.rawOb) || "live"})`
+        };
+      }
+
+      const valid = metars.filter((m) => typeof m.wdir === "number" && typeof m.wspd === "number");
+      if (valid.length) {
+        // Moyenne vectorielle des vents des terrains voisins
+        let sumX = 0;
+        let sumY = 0;
+        let maxGust = null;
+        for (const m of valid) {
+          const rad = (m.wdir * Math.PI) / 180;
+          sumX += m.wspd * Math.sin(rad);
+          sumY += m.wspd * Math.cos(rad);
+          if (typeof m.wgst === "number") {
+            maxGust = maxGust === null ? m.wgst : Math.max(maxGust, m.wgst);
+          }
+        }
+        const avgSpd = Math.round(valid.reduce((acc, m) => acc + m.wspd, 0) / valid.length);
+        let avgDir = Math.round((Math.atan2(sumX, sumY) * 180) / Math.PI);
+        if (avgDir < 0) avgDir += 360;
+        return {
+          wdir: avgDir,
+          wspd: avgSpd,
+          wgst: maxGust !== null ? Math.round(maxGust) : null,
+          rwy: "auto",
+          sourceLabel: `Moyenne ${valid.map((v) => v.icaoId).join("/")}`
+        };
+      }
+
+      return {
+        wdir: 200,
+        wspd: 8,
+        wgst: null,
+        rwy: "auto",
+        sourceLabel: "Valeur par défaut"
+      };
     }
 
     function calculVentPiste(wdir, wspd, wgst = null, fixedQfu = null, qfuList = [80, 260]) {
@@ -621,42 +833,86 @@
       return {
         piste: String(Math.round(chosenQfu / 10)).padStart(2, "0"),
         qfu: chosenQfu,
-        face: faceVal.toFixed(1),
+        face: Math.abs(faceVal).toFixed(1),
         isHeadwind: faceVal >= 0,
-        travers: traversVal.toFixed(1),
+        travers: Math.abs(traversVal).toFixed(1),
         side,
         vref: Math.round(vref)
       };
     }
 
-    function updateInteractiveCalculator() {
-      const wdirVal = parseFloat(document.getElementById("calc-wdir").value);
-      const wspdVal = parseFloat(document.getElementById("calc-wspd").value);
-      const wgstRaw = document.getElementById("calc-wgst").value;
-      const wgstVal = wgstRaw === "" ? null : parseFloat(wgstRaw);
-      const rwySel = document.getElementById("calc-rwy").value;
+    function applyWindSnapshotToControls(snap) {
+      document.getElementById("slider-wdir").value = snap.wdir;
+      document.getElementById("slider-wspd").value = snap.wspd;
+      document.getElementById("slider-wgst").value = snap.wgst !== null && snap.wgst > 0 ? snap.wgst : 0;
+      document.getElementById("sel-rwy").value = snap.rwy || "auto";
+      syncCalculatorUI(false);
+    }
+
+    function isModifiedFromLive() {
+      const curDir = parseInt(document.getElementById("slider-wdir").value, 10);
+      const curSpd = parseInt(document.getElementById("slider-wspd").value, 10);
+      const curGstRaw = parseInt(document.getElementById("slider-wgst").value, 10);
+      const curGst = curGstRaw > 0 ? curGstRaw : null;
+      const curRwy = document.getElementById("sel-rwy").value;
+
+      return (
+        curDir !== liveWindSnapshot.wdir ||
+        curSpd !== liveWindSnapshot.wspd ||
+        curGst !== liveWindSnapshot.wgst ||
+        curRwy !== liveWindSnapshot.rwy
+      );
+    }
+
+    function syncCalculatorUI(markAsSimulated = true) {
+      const wdir = parseInt(document.getElementById("slider-wdir").value, 10);
+      const wspd = parseInt(document.getElementById("slider-wspd").value, 10);
+      const wgstSlider = parseInt(document.getElementById("slider-wgst").value, 10);
+      const wgst = wgstSlider > 0 ? wgstSlider : null;
+      const rwySel = document.getElementById("sel-rwy").value;
       const fixedQfu = rwySel === "auto" ? null : parseInt(rwySel, 10);
 
-      const summaryEl = document.getElementById("calc-summary");
-      const badgeEl = document.getElementById("calc-rwy-badge");
-      const resBox = document.getElementById("calc-output");
+      document.getElementById("lbl-wdir").textContent = `${String(wdir).padStart(3, "0")}°`;
+      document.getElementById("lbl-wspd").textContent = `${wspd} kt`;
+      document.getElementById("lbl-wgst").textContent = wgst ? `${wgst} kt` : "--";
+      document.getElementById("lbl-rwy-active").textContent = rwySel === "auto" ? "Auto" : `Piste ${rwySel.slice(0, 2)}`;
 
-      const comp = calculVentPiste(wdirVal, wspdVal, wgstVal, fixedQfu);
-      if (!comp) {
-        summaryEl.innerHTML = "<strong>Travers : -- kt</strong> • Face/Arrière : -- kt";
-        badgeEl.textContent = "Entrées invalides";
-        return;
+      // Orientation flèche de vent (d'où vient le vent -> flèche pointe vers le sens d'écoulement wdir + 180)
+      const arrowEl = document.getElementById("wind-arrow");
+      const flowDeg = (wdir + 180) % 360;
+      arrowEl.setAttribute("transform", `rotate(${flowDeg} 68 68)`);
+
+      const comp = calculVentPiste(wdir, wspd, wgst, fixedQfu);
+      if (comp) {
+        const tNum = parseFloat(comp.travers);
+        const tColor = tNum > 15 ? "var(--red)" : tNum > 10 ? "var(--amber)" : "var(--green)";
+
+        document.getElementById("val-xwind").textContent = `${comp.travers} kt`;
+        document.getElementById("val-xwind").style.color = tColor;
+        document.getElementById("sub-xwind").textContent = comp.side === "nul" ? "Aligné piste" : `Côté ${comp.side}`;
+
+        document.getElementById("val-hwind").textContent = `${comp.face} kt`;
+        document.getElementById("val-hwind").style.color = comp.isHeadwind ? "var(--text)" : "var(--amber)";
+        document.getElementById("sub-hwind").textContent = comp.isHeadwind ? "Vent de face" : "Vent arrière";
+
+        document.getElementById("val-rwy").textContent = `PISTE ${comp.piste}`;
+        document.getElementById("sub-ref").textContent = `Réf ${comp.vref} kt (QFU ${String(comp.qfu).padStart(3, "0")}°)`;
+        document.getElementById("tile-xwind").style.borderColor = tColor;
       }
 
-      const tNum = parseFloat(comp.travers);
-      const tColor = tNum > 15 ? "var(--red)" : tNum > 10 ? "var(--amber)" : "var(--green)";
-      const faceLabel = comp.isHeadwind
-        ? `Face ${Math.abs(parseFloat(comp.face)).toFixed(1)} kt`
-        : `Arrière ${Math.abs(parseFloat(comp.face)).toFixed(1)} kt`;
+      const modified = markAsSimulated && isModifiedFromLive();
+      const badge = document.getElementById("xwind-mode-badge");
+      const resetBtn = document.getElementById("btn-reset-wind");
 
-      resBox.style.borderColor = tColor;
-      summaryEl.innerHTML = `<span style="color:${tColor};"><strong>Travers : ${comp.travers} kt</strong> (${comp.side})</span> • <span>${faceLabel}</span> • <span class="meta">réf ${comp.vref} kt</span>`;
-      badgeEl.textContent = `Piste ${comp.piste} (${String(comp.qfu).padStart(3, "0")}°)`;
+      if (modified) {
+        badge.className = "xwind-badge-sim";
+        badge.textContent = "Simulation manuelle";
+        resetBtn.style.display = "inline-block";
+      } else {
+        badge.className = "xwind-badge-live";
+        badge.textContent = `Conditions actuelles (${liveWindSnapshot.sourceLabel})`;
+        resetBtn.style.display = "none";
+      }
     }
 
     function formatVisKm(vis) {
@@ -828,24 +1084,23 @@
       const lfpl = metars.find((m) => m.icaoId === "LFPL");
       const rwyMain = document.getElementById("rwy-main");
       const rwySub = document.getElementById("rwy-sub");
+      liveWindSnapshot = computeCurrentWindReference(metars);
+
       if (lfpl) {
         const comp = calculVentPiste(lfpl.wdir, lfpl.wspd, lfpl.wgst);
         if (comp) {
           rwyMain.textContent = `METAR LFPL : Piste ${comp.piste} • Travers ${comp.travers} kt • Face ${comp.face} kt`;
           rwySub.textContent = `Vitesse de référence : ${comp.vref} kt (${extractMetarTime(lfpl.rawOb)})`;
-          if (typeof lfpl.wdir === "number") document.getElementById("calc-wdir").value = lfpl.wdir;
-          if (typeof lfpl.wspd === "number") document.getElementById("calc-wspd").value = lfpl.wspd;
-          document.getElementById("calc-wgst").value = typeof lfpl.wgst === "number" ? lfpl.wgst : "";
         } else {
           rwyMain.textContent = "METAR LFPL : Vent calme / variable";
           rwySub.textContent = lfpl.rawOb || "";
         }
       } else {
-        rwyMain.textContent = "LFPL sans METAR à cette heure";
-        rwySub.textContent = "Utilisez le calculateur ci-dessous pour simuler vent/rafales sur la piste 08/26.";
+        rwyMain.textContent = `Référence vent actuelle : ${String(liveWindSnapshot.wdir).padStart(3, "0")}° / ${liveWindSnapshot.wspd} kt`;
+        rwySub.textContent = `LFPL sans METAR à cette heure — base ${liveWindSnapshot.sourceLabel}.`;
       }
 
-      updateInteractiveCalculator();
+      applyWindSnapshotToControls(liveWindSnapshot);
 
       const wMeta = document.getElementById("wintem-meta");
       const wBody = document.getElementById("wintem-body");
@@ -991,9 +1246,13 @@
 
     document.getElementById("btn-refresh").addEventListener("click", fetchLiveBriefing);
     document.getElementById("btn-pdf").addEventListener("click", () => window.print());
-    ["calc-wdir", "calc-wspd", "calc-wgst", "calc-rwy"].forEach((id) => {
-      document.getElementById(id).addEventListener("input", updateInteractiveCalculator);
-      document.getElementById(id).addEventListener("change", updateInteractiveCalculator);
+    document.getElementById("btn-reset-wind").addEventListener("click", () => {
+      applyWindSnapshotToControls(liveWindSnapshot);
+    });
+
+    ["slider-wdir", "slider-wspd", "slider-wgst", "sel-rwy"].forEach((id) => {
+      document.getElementById(id).addEventListener("input", () => syncCalculatorUI(true));
+      document.getElementById(id).addEventListener("change", () => syncCalculatorUI(true));
     });
 
     fetchLiveBriefing();
