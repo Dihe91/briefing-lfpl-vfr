@@ -14,7 +14,6 @@
       --border: #1e2d4a;
       --border-hi: rgba(56, 189, 248, 0.42);
       --blue: #38bdf8;
-      --cyan: #22d3ee;
       --amber: #f59e0b;
       --green: #10b981;
       --red: #ef4444;
@@ -148,7 +147,7 @@
       opacity: 1;
       transform: translateY(0);
       pointer-events: auto;
-      max-width: 460px;
+      max-width: 440px;
     }
 
     .sticky-dot {
@@ -159,7 +158,6 @@
       flex-shrink: 0;
     }
 
-    .sticky-dot.cavok { background: var(--cyan); box-shadow: 0 0 8px rgba(34, 211, 238, 0.75); }
     .sticky-dot.vfr { background: var(--green); box-shadow: 0 0 8px rgba(16, 185, 129, 0.7); }
     .sticky-dot.mvfr { background: var(--amber); box-shadow: 0 0 8px rgba(245, 158, 11, 0.7); }
     .sticky-dot.ifr { background: var(--red); box-shadow: 0 0 8px rgba(239, 68, 68, 0.7); }
@@ -578,7 +576,6 @@
     }
 
     .p-ok { background: rgba(16, 185, 129, 0.18); color: var(--green); border: 1px solid rgba(16, 185, 129, 0.35); }
-    .p-cavok { background: rgba(34, 211, 238, 0.18); color: var(--cyan); border: 1px solid rgba(34, 211, 238, 0.38); }
     .p-marg { background: rgba(245, 158, 11, 0.18); color: var(--amber); border: 1px solid rgba(245, 158, 11, 0.35); }
     .p-no { background: rgba(239, 68, 68, 0.18); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.35); }
 
@@ -640,12 +637,6 @@
       border-color: rgba(56, 189, 248, 0.45);
     }
 
-    .hour-cavok {
-      border-color: rgba(34, 211, 238, 0.38);
-      border-top-color: var(--cyan);
-      background: rgba(34, 211, 238, 0.06);
-    }
-
     .hour-vfr {
       border-color: rgba(16, 185, 129, 0.35);
       border-top-color: var(--green);
@@ -683,7 +674,6 @@
       flex-shrink: 0;
     }
 
-    .hour-cat-cavok { background: rgba(34, 211, 238, 0.2); color: var(--cyan); }
     .hour-cat-vfr { background: rgba(16, 185, 129, 0.22); color: var(--green); }
     .hour-cat-mvfr { background: rgba(245, 158, 11, 0.22); color: var(--amber); }
     .hour-cat-ifr { background: rgba(239, 68, 68, 0.24); color: #fca5a5; }
@@ -931,13 +921,11 @@
       text-transform: uppercase;
     }
 
-    .c-CAVOK { background: var(--cyan); color: #090e1a; }
     .c-VFR { background: var(--green); color: #090e1a; }
     .c-MVFR { background: var(--amber); color: #090e1a; }
     .c-IFR, .c-LIFR { background: var(--red); color: #ffffff; }
     .c-UNK { background: var(--muted); color: #090e1a; }
 
-    .t-CAVOK { color: var(--cyan); }
     .t-VFR { color: var(--green); }
     .t-MVFR { color: var(--amber); }
     .t-IFR, .t-LIFR { color: var(--red); }
@@ -1256,7 +1244,7 @@
           </div>
 
           <div class="scene3d-legend">
-            <strong>Lecture 3D :</strong> piste <code>08/26</code> (repère bleu sur le QFU retenu), flèche <strong>ambre</strong> = sens de déplacement du vent, disque <strong>horizontal</strong> = repère visuel de plafond en <code>ft</code> (rouge &lt; 1 200 ft, ambre &lt; 2 000 ft / vigilance, vert/bleu ≥ 2 000–5 000 ft).
+            <strong>Lecture 3D :</strong> piste <code>08/26</code> (repère bleu sur le QFU retenu), flèche <strong>ambre</strong> = sens de déplacement du vent, disque <strong>horizontal</strong> = repère visuel de plafond en <code>ft</code> (rouge &lt; 1 200 ft, ambre &lt; 2 500 ft, bleu ≥ 2 500 ft).
           </div>
         </div>
 
@@ -1451,7 +1439,7 @@
     </section>
 
     <p class="footer-note reveal-item">
-      Outil d'aide au pré-briefing (pas un dossier météo officiel DGAC/Météo-France). Vérifier impérativement Aéroweb, SIA/NOTAM, cartes TEMSI/WINTEM et dégagements avant tout vol.
+      LFPL n'émet pas de METAR/TAF direct : METAR instantanés sur voisins (LFPB, LFPG, LFPM, LFPO), évolution 24h dérivée des <strong>TAF voisins</strong> (base, BECMG, TEMPO, PROB) et vents/iso 0°C des modèles numériques. Confirmer sur Aéroweb (aviation.meteo.fr), SIA/NOTAM et TEMSI.
     </p>
   </div>
 
@@ -1525,7 +1513,8 @@
           { label: "~5 000 ft (FL050 / 850 hPa)", wdir: 215, wspd: 16, temp: 6.2 },
           { label: "~10 000 ft (FL100 / 700 hPa)", wdir: 230, wspd: 18, temp: -1.0 }
         ]
-      }
+      },
+      hourly24: []
     };
 
     const CLOUD_LABELS = {
@@ -1670,7 +1659,7 @@
       const spdStr = wgst ? `${wspd}G${wgst}kt` : `${wspd}kt`;
       if (hudWind) hudWind.textContent = `VENT ${dirStr}°/${spdStr} • QFU ${String(Math.round(chosenQfu / 10)).padStart(2, "0")}`;
 
-      const ceilText = activeCeil !== null ? `${activeCeil} ft` : "CAVOK / >5000 ft";
+      const ceilText = activeCeil !== null ? `${activeCeil} ft` : "CAVOK / >=5000 ft";
       if (hudCeil) hudCeil.textContent = `PLAFOND REPÈRE : ${ceilText}`;
       if (lblCeil) {
         lblCeil.textContent = manualCeilingFt !== null ? `${manualCeilingFt} ft (Manuel)` : "Auto (METAR)";
@@ -1680,8 +1669,8 @@
       const refLoc = document.getElementById("ref-loc");
       const refNav = document.getElementById("ref-nav");
       [refTdp, refLoc, refNav].forEach((el) => el && el.classList.remove("active-ref"));
-      if (activeCeil !== null && activeCeil < 2000 && refTdp) refTdp.classList.add("active-ref");
-      else if (activeCeil !== null && activeCeil < 5000 && refLoc) refLoc.classList.add("active-ref");
+      if (activeCeil !== null && activeCeil < 1600 && refTdp) refTdp.classList.add("active-ref");
+      else if (activeCeil !== null && activeCeil < 3500 && refLoc) refLoc.classList.add("active-ref");
       else if (refNav) refNav.classList.add("active-ref");
 
       const fbWindG = document.getElementById("fb-wind-g");
@@ -1698,11 +1687,9 @@
         fbCeilLine.setAttribute("y2", yPos.toFixed(1));
         const ceilColor = activeCeil !== null && activeCeil < 1200
           ? "#ef4444"
-          : activeCeil !== null && activeCeil < 2000
+          : activeCeil !== null && activeCeil < 2500
           ? "#f59e0b"
-          : activeCeil !== null && activeCeil <= 5000
-          ? "#10b981"
-          : "#22d3ee";
+          : "#38bdf8";
         fbCeilLine.setAttribute("stroke", ceilColor);
         fbCeilTxt.setAttribute("fill", ceilColor);
         fbCeilTxt.textContent = `PLAFOND ${ceilText}`;
@@ -1790,7 +1777,7 @@
     }
 
     function catClass(cat) {
-      if (["CAVOK", "VFR", "MVFR", "IFR", "LIFR"].includes(cat)) return cat;
+      if (["VFR", "MVFR", "IFR", "LIFR"].includes(cat)) return cat;
       return "UNK";
     }
 
@@ -1832,7 +1819,7 @@
     function extractCeilingFt(rawOb = "", clouds = []) {
       const upperAll = (rawOb || "").toUpperCase();
       if (upperAll.includes("CAVOK")) {
-        return { ft: null, cover: null, label: "CAVOK (>5000 ft)" };
+        return { ft: null, cover: null, label: "CAVOK (>=5000 ft)" };
       }
 
       const segments = upperAll.split(/\b(TEMPO|BECMG)\b/);
@@ -1900,24 +1887,8 @@
       return {
         ft: null,
         cover: null,
-        label: `Pas de plafond (>5000 ft)${trendSuffix}`
+        label: `Pas de plafond (<5000 ft)${trendSuffix}`
       };
-    }
-
-    function parseVisibilityMeters(visib, rawOb = "") {
-      const txt = (rawOb || "").toUpperCase();
-      if (txt.includes("CAVOK")) return 10000;
-      const mMeters = txt.match(/\b(9999|P?\d{4})\b/);
-      if (mMeters) {
-        if (mMeters[1] === "9999") return 10000;
-        if (mMeters[1].startsWith("P")) return parseInt(mMeters[1].slice(1), 10) + 100;
-        return parseInt(mMeters[1], 10);
-      }
-      if (visib === undefined || visib === null || visib === "") return null;
-      const cleaned = String(visib).trim().replace(/\+$/, "");
-      const num = parseFloat(cleaned);
-      if (Number.isNaN(num)) return null;
-      return Math.round(num * 1609.34);
     }
 
     function formatVisibilityFull(visib, rawOb = "") {
@@ -1958,108 +1929,32 @@
       return { temp, dew, spread, qnh };
     }
 
-    function evaluateVfrCavokRule({
-      ceilFt = null,
-      visMeters = null,
-      hasDangerWx = false,
-      hasBrOrPrecip = false,
-      hasTrendDowngrade = false,
-      spread = null
-    }) {
-      const visKm = typeof visMeters === "number" ? visMeters / 1000 : null;
-      const isBelow1200 = typeof ceilFt === "number" && ceilFt < 1200;
-      const isVisBelow5km = visKm !== null && visKm < 5;
-
-      if (hasDangerWx || isBelow1200 || isVisBelow5km) {
-        const reasons = [];
-        if (hasDangerWx) reasons.push("phénomène dangereux");
-        if (isBelow1200) reasons.push(`plafond ${ceilFt} ft < 1 200 ft`);
-        if (isVisBelow5km) reasons.push(`visibilité ${visKm.toFixed(1)} km < 5 km`);
-        return {
-          status: "HORS VFR",
-          badge: "IFR",
-          level: "ifr",
-          vigilance: false,
-          reasons
-        };
-      }
-
-      const isCavok =
-        (ceilFt === null || ceilFt > 5000) &&
-        (visMeters === null || visMeters >= 10000) &&
-        !hasDangerWx &&
-        !hasBrOrPrecip &&
-        !hasTrendDowngrade;
-
-      if (isCavok) {
-        return {
-          status: "CAVOK",
-          badge: "CAVOK",
-          level: "cavok",
-          vigilance: false,
-          reasons: ["plafond > 5 000 ft, visi ≥ 10 km, pas de CB"]
-        };
-      }
-
-      const vigilanceReasons = [];
-      if (typeof ceilFt === "number" && ceilFt >= 1200 && ceilFt <= 2000) {
-        vigilanceReasons.push(`plafond ${ceilFt} ft (1 200–2 000 ft)`);
-      }
-      if (visKm !== null && visKm < 8) {
-        vigilanceReasons.push(`visibilité ${visKm.toFixed(1)} km (< 8 km)`);
-      }
-      if (hasBrOrPrecip) {
-        vigilanceReasons.push("BR / précipitations");
-      }
-      if (hasTrendDowngrade) {
-        vigilanceReasons.push("évolution TEMPO/BECMG");
-      }
-      if (typeof spread === "number" && spread <= 1.5) {
-        vigilanceReasons.push(`ΔT-Td ${spread.toFixed(1)}°C`);
-      }
-
-      return {
-        status: vigilanceReasons.length ? "VFR • VIGILANCE" : "VFR",
-        badge: "VFR",
-        level: vigilanceReasons.length ? "mvfr" : "vfr",
-        vigilance: vigilanceReasons.length > 0,
-        reasons: vigilanceReasons.length ? vigilanceReasons : ["tranche 1 200–5 000 ft ou hors critères CAVOK"]
-      };
-    }
-
-    function evaluateFlightProfiles(lowestCeilingFt, lowestCover, cats, minVisMeters = null) {
+    function evaluateFlightProfiles(lowestCeilingFt, lowestCover, cats) {
       const ceil = typeof lowestCeilingFt === "number" ? lowestCeilingFt : null;
-      const hasLifr = cats.includes("LIFR") || cats.includes("IFR");
-      const visKm = typeof minVisMeters === "number" ? minVisMeters / 1000 : null;
+      const hasLifr = cats.includes("LIFR");
 
       let tdp = { status: "OK", cls: "p-ok", hint: "Marge sous plafond" };
-      if (hasLifr || (ceil !== null && ceil < 1200) || (visKm !== null && visKm < 5)) {
-        tdp = { status: "HORS VFR", cls: "p-no", hint: "Sous 1 200 ft ou visi < 5 km" };
-      } else if ((ceil !== null && ceil <= 2000) || (visKm !== null && visKm < 8)) {
-        tdp = { status: "VFR • VIGILANCE", cls: "p-marg", hint: "Tranche 1 200–2 000 ft ou visu à surveiller" };
-      } else if (ceil === null) {
-        tdp = { status: "CAVOK", cls: "p-cavok", hint: "Pas de couche < 5 000 ft" };
+      if (hasLifr || (ceil !== null && ceil < 1300)) {
+        tdp = { status: "NON", cls: "p-no", hint: "Plafond trop bas pour 1 200 ft" };
+      } else if (ceil !== null && ceil < 1600) {
+        tdp = { status: "MARGINAL", cls: "p-marg", hint: "Marge réduite sous plafond" };
       }
 
-      let local = { status: "OK", cls: "p-ok", hint: "Bloc VFR 1 200–5 000 ft" };
-      if (hasLifr || (ceil !== null && ceil < 1200) || (visKm !== null && visKm < 5)) {
-        local = { status: "HORS VFR", cls: "p-no", hint: "Sous 1 200 ft ou visi < 5 km" };
-      } else if ((ceil !== null && ceil <= 2000) || (visKm !== null && visKm < 8)) {
-        local = { status: "VFR • VIGILANCE", cls: "p-marg", hint: `Couche ${ceil} ft / visu à surveiller` };
-      } else if (ceil === null) {
-        local = { status: "CAVOK", cls: "p-cavok", hint: "Pas de couche < 5 000 ft" };
+      let local = { status: "OK", cls: "p-ok", hint: "Marge confortable 2 000–2 500 ft" };
+      if (hasLifr || (ceil !== null && ceil < 1800)) {
+        local = { status: "NON", cls: "p-no", hint: "Sous 1 800 ft / LIFR" };
+      } else if (ceil !== null && ceil < 3000) {
+        local = { status: "MARGINAL", cls: "p-marg", hint: `Plafond ${ceil} ft (ras de couche)` };
       }
 
-      let nav = { status: "OK", cls: "p-ok", hint: "Bloc VFR / montée à vérifier" };
-      if (hasLifr || (ceil !== null && ceil < 1200) || (visKm !== null && visKm < 5)) {
-        nav = { status: "HORS VFR", cls: "p-no", hint: "Plafond < 1 200 ft ou visi < 5 km" };
-      } else if (ceil !== null && ceil <= 5000) {
+      let nav = { status: "OK", cls: "p-ok", hint: "Pas de couche bloquante > 5 000 ft" };
+      if (hasLifr || (ceil !== null && ceil < 2500)) {
+        nav = { status: "NON", cls: "p-no", hint: "Couche basse / montée délicate" };
+      } else if (ceil !== null && ceil <= 5500) {
         const isOvercast = lowestCover === "OVC" || lowestCover === "VV";
         nav = isOvercast
-          ? { status: "VFR • OVC", cls: "p-marg", hint: `Couvert ${ceil} ft (≤ 5 000 ft)` }
-          : { status: "VFR • COUCHE", cls: "p-marg", hint: `Couche ${ceil} ft (1 200–5 000 ft)` };
-      } else if (ceil === null && (visKm === null || visKm >= 10)) {
-        nav = { status: "CAVOK", cls: "p-cavok", hint: "Visi ≥ 10 km, pas de nuage < 5 000 ft" };
+          ? { status: "OVC / PRUDENCE", cls: "p-marg", hint: `Couvert ${ceil} ft (trouée à vérifier)` }
+          : { status: "ON TOP / MARG.", cls: "p-marg", hint: `Fragmenté ${ceil} ft` };
       }
 
       return [
@@ -2483,124 +2378,32 @@
         else visMeters = parseInt(mVis[1], 10);
       }
 
-      const hasDangerWx = /\b(TS|CB|SQ|FC|GR|GS|FZ\w*|(\+)?(RA|SN|PL|DZ))\b/.test(cleaned);
-      const hasBrOrPrecip = /\b(BR|HZ|RA|DZ|SH\w*|(-)?(RA|DZ|SN))\b/.test(cleaned);
       const hasFg = /\bFG\b/.test(cleaned);
+      const hasBr = /\bBR\b/.test(cleaned);
       const mWind = cleaned.match(/\b(VRB|\d{3})(\d{2,3})(?:G(\d{2,3}))?KT\b/);
       const windStr = mWind
         ? `${mWind[1] === "VRB" ? "VRB" : mWind[1].padStart(3, "0")}/${parseInt(mWind[2], 10)}k`
         : null;
 
-      return {
-        cavok,
-        ceilFt,
-        visMeters,
-        hasDangerWx: hasDangerWx || hasFg,
-        hasBrOrPrecip,
-        windStr
-      };
+      return { cavok, ceilFt, visMeters, hasFg, hasBr, windStr };
     }
 
-    function evaluateVfrCavokRule({
-      ceilFt = null,
-      visMeters = null,
-      hasDangerWx = false,
-      hasBrOrPrecip = false,
-      hasTrendDowngrade = false,
-      spread = null
-    }) {
-      const visKm = typeof visMeters === "number" ? visMeters / 1000 : null;
-      const isBelow1200 = typeof ceilFt === "number" && ceilFt < 1200;
-      const isVisBelow5km = visKm !== null && visKm < 5;
-
-      if (hasDangerWx || isBelow1200 || isVisBelow5km) {
-        const reasons = [];
-        if (hasDangerWx) reasons.push("phénomène dangereux");
-        if (isBelow1200) reasons.push(`plafond ${ceilFt} ft < 1 200 ft`);
-        if (isVisBelow5km) reasons.push(`visibilité ${visKm.toFixed(1)} km < 5 km`);
-        return {
-          status: "HORS VFR",
-          badge: "IFR",
-          level: "ifr",
-          vigilance: false,
-          reasons
-        };
+    function classifyTafCond(cond) {
+      if (!cond) return { code: "VFR", tileClass: "hour-vfr", badgeClass: "hour-cat-vfr" };
+      if (
+        cond.hasFg ||
+        (typeof cond.ceilFt === "number" && cond.ceilFt < 1000) ||
+        (typeof cond.visMeters === "number" && cond.visMeters < 1600)
+      ) {
+        return { code: "IFR", tileClass: "hour-ifr", badgeClass: "hour-cat-ifr" };
       }
-
-      const isCavok =
-        (ceilFt === null || ceilFt > 5000) &&
-        (visMeters === null || visMeters >= 10000) &&
-        !hasDangerWx &&
-        !hasBrOrPrecip &&
-        !hasTrendDowngrade;
-
-      if (isCavok) {
-        return {
-          status: "CAVOK",
-          badge: "CAVOK",
-          level: "cavok",
-          vigilance: false,
-          reasons: ["plafond > 5 000 ft, visi ≥ 10 km, pas de CB"]
-        };
+      if (
+        (typeof cond.ceilFt === "number" && cond.ceilFt < 2500) ||
+        (typeof cond.visMeters === "number" && cond.visMeters < 5000)
+      ) {
+        return { code: "MVFR", tileClass: "hour-mvfr", badgeClass: "hour-cat-mvfr" };
       }
-
-      const vigilanceReasons = [];
-      if (typeof ceilFt === "number" && ceilFt >= 1200 && ceilFt <= 2000) {
-        vigilanceReasons.push(`plafond ${ceilFt} ft (1 200–2 000 ft)`);
-      }
-      if (visKm !== null && visKm < 8) {
-        vigilanceReasons.push(`visibilité ${visKm.toFixed(1)} km (< 8 km)`);
-      }
-      if (hasBrOrPrecip) {
-        vigilanceReasons.push("BR / précipitations");
-      }
-      if (hasTrendDowngrade) {
-        vigilanceReasons.push("évolution TEMPO/BECMG");
-      }
-      if (typeof spread === "number" && spread <= 1.5) {
-        vigilanceReasons.push(`ΔT-Td ${spread.toFixed(1)}°C`);
-      }
-
-      return {
-        status: vigilanceReasons.length ? "VFR • VIGILANCE" : "VFR",
-        badge: "VFR",
-        level: vigilanceReasons.length ? "mvfr" : "vfr",
-        vigilance: vigilanceReasons.length > 0,
-        reasons: vigilanceReasons.length ? vigilanceReasons : ["tranche 1 200–5 000 ft ou hors critères CAVOK"]
-      };
-    }
-
-    function classifyTafPoint(p) {
-      const rule = evaluateVfrCavokRule({
-        ceilFt: p.ceil_ft,
-        visMeters: p.vis_m,
-        hasDangerWx: Boolean(p.has_danger_wx),
-        hasBrOrPrecip: Boolean(p.has_br_or_precip),
-        hasTrendDowngrade: Boolean(p.trend_tag)
-      });
-
-      if (rule.badge === "CAVOK") {
-        return {
-          code: "CAVOK",
-          tileClass: "hour-cavok",
-          badgeClass: "hour-cat-cavok",
-          rule
-        };
-      }
-      if (rule.badge === "IFR") {
-        return {
-          code: "HORS VFR",
-          tileClass: "hour-ifr",
-          badgeClass: "hour-cat-ifr",
-          rule
-        };
-      }
-      return {
-        code: rule.vigilance ? "VFR • VIG" : "VFR",
-        tileClass: rule.vigilance ? "hour-mvfr" : "hour-vfr",
-        badgeClass: rule.vigilance ? "hour-cat-mvfr" : "hour-cat-vfr",
-        rule
-      };
+      return { code: "VFR", tileClass: "hour-vfr", badgeClass: "hour-cat-vfr" };
     }
 
     function parseSingleTafSegments(rawTAF = "", refDate = new Date()) {
@@ -2668,8 +2471,8 @@
                 cavok: partCond.cavok,
                 ceilFt: partCond.ceilFt !== null ? partCond.ceilFt : (partCond.cavok ? null : prevBase?.cond.ceilFt ?? null),
                 visMeters: partCond.visMeters !== null ? partCond.visMeters : prevBase?.cond.visMeters ?? null,
-                hasDangerWx: partCond.hasDangerWx,
-                hasBrOrPrecip: partCond.hasBrOrPrecip,
+                hasFg: partCond.hasFg,
+                hasBr: partCond.hasBr,
                 windStr: partCond.windStr || prevBase?.cond.windStr || null
               }
             });
@@ -2696,8 +2499,8 @@
               cavok: partCond.cavok,
               ceilFt: partCond.ceilFt !== null ? partCond.ceilFt : (partCond.cavok ? null : prevBase?.cond.ceilFt ?? null),
               visMeters: partCond.visMeters !== null ? partCond.visMeters : prevBase?.cond.visMeters ?? null,
-              hasDangerWx: partCond.hasDangerWx,
-              hasBrOrPrecip: partCond.hasBrOrPrecip,
+              hasFg: partCond.hasFg,
+              hasBr: partCond.hasBr,
               windStr: partCond.windStr || prevBase?.cond.windStr || null
             }
           });
@@ -2726,15 +2529,12 @@
       }
       if (!activeBase) {
         const bases = segments.filter((s) => s.type === "BASE");
-        activeBase = bases[bases.length - 1] || {
-          cond: { ceilFt: null, visMeters: 10000, hasDangerWx: false, hasBrOrPrecip: false, windStr: null }
-        };
+        activeBase = bases[bases.length - 1] || { cond: { ceilFt: null, visMeters: 10000, hasFg: false, windStr: null } };
       }
 
       let ceilFt = activeBase.cond.ceilFt;
       let visMeters = activeBase.cond.visMeters;
-      let hasDangerWx = Boolean(activeBase.cond.hasDangerWx);
-      let hasBrOrPrecip = Boolean(activeBase.cond.hasBrOrPrecip);
+      let hasFg = activeBase.cond.hasFg;
       let windStr = activeBase.cond.windStr;
       const tags = [];
 
@@ -2747,8 +2547,7 @@
           if (typeof s.cond.visMeters === "number") {
             visMeters = visMeters === null ? s.cond.visMeters : Math.min(visMeters, s.cond.visMeters);
           }
-          if (s.cond.hasDangerWx) hasDangerWx = true;
-          if (s.cond.hasBrOrPrecip) hasBrOrPrecip = true;
+          if (s.cond.hasFg) hasFg = true;
           if (s.cond.windStr) windStr = s.cond.windStr;
         }
       }
@@ -2756,8 +2555,7 @@
       return {
         ceilFt,
         visMeters,
-        hasDangerWx,
-        hasBrOrPrecip,
+        hasFg,
         windStr,
         trendTag: tags.length ? tags[tags.length - 1] : (activeBase.label || "")
       };
@@ -2792,8 +2590,7 @@
 
         let chosenCeilFt = null;
         let chosenVisMeters = null;
-        let chosenDangerWx = false;
-        let chosenBrOrPrecip = false;
+        let chosenFg = false;
         let chosenWind = null;
         let chosenTag = "";
         let chosenSrc = "";
@@ -2804,8 +2601,7 @@
             chosenWind = ev.windStr;
             chosenSrc = pt.icaoId;
           }
-          if (ev.hasDangerWx) chosenDangerWx = true;
-          if (ev.hasBrOrPrecip) chosenBrOrPrecip = true;
+          if (ev.hasFg) chosenFg = true;
           if (typeof ev.visMeters === "number") {
             chosenVisMeters = chosenVisMeters === null ? ev.visMeters : Math.min(chosenVisMeters, ev.visMeters);
           }
@@ -2827,8 +2623,7 @@
           time: timeIso,
           ceil_ft: chosenCeilFt,
           vis_m: chosenVisMeters,
-          has_danger_wx: chosenDangerWx,
-          has_br_or_precip: chosenBrOrPrecip,
+          has_fg: chosenFg,
           wind_str: chosenWind || "--",
           trend_tag: chosenTag,
           src_station: chosenSrc,
@@ -2853,15 +2648,19 @@
         const minVis = list.map((p) => p.vis_m).filter((v) => typeof v === "number");
         const lowestVis = minVis.length ? Math.min(...minVis) : null;
         const hasTempo = list.some((p) => Boolean(p.trend_tag));
-        const hasBr = list.some((p) => p.has_br_or_precip);
+        const hasFg = list.some((p) => p.has_fg);
 
-        const classified = list.map((p) => classifyTafPoint(p));
-        let cls = "t-CAVOK";
-        if (classified.some((c) => c.rule.badge === "IFR")) cls = "t-IFR";
-        else if (classified.some((c) => c.rule.vigilance)) cls = "t-MVFR";
-        else if (classified.some((c) => c.rule.badge === "VFR")) cls = "t-VFR";
+        const cats = list.map((p) => classifyTafCond({
+          ceilFt: p.ceil_ft,
+          visMeters: p.vis_m,
+          hasFg: p.has_fg
+        }).code);
 
-        let ceilTxt = "CAVOK (>5 000 ft)";
+        let cls = "t-VFR";
+        if (cats.includes("IFR")) cls = "t-IFR";
+        else if (cats.includes("MVFR")) cls = "t-MVFR";
+
+        let ceilTxt = "CAVOK / pas de plafond bas (<5000 ft)";
         if (minCeil !== null && maxCeil !== null) {
           ceilTxt = minCeil === maxCeil
             ? `Plafond TAF ~${minCeil} ft`
@@ -2869,11 +2668,9 @@
         }
 
         const extra = [];
-        if (lowestVis !== null && lowestVis < 10000) {
-          extra.push(`visi ${lowestVis >= 1000 ? `${(lowestVis / 1000).toFixed(1)} km` : `${lowestVis} m`}`);
-        }
-        if (hasBr) extra.push("BR/précip.");
-        if (hasTempo) extra.push("TEMPO/BECMG");
+        if (hasFg) extra.push("FG");
+        else if (lowestVis !== null && lowestVis < 5000) extra.push(`visi ${lowestVis} m`);
+        if (hasTempo) extra.push("évolutions TEMPO/BECMG");
 
         return {
           slot: title,
@@ -2916,12 +2713,16 @@
 
       strip.innerHTML = points.slice(0, 12).map((p, i) => {
         const hhUtc = (p.time || "").slice(11, 16) || "--:--";
-        const ceilTxt = typeof p.ceil_ft === "number" ? `${p.ceil_ft}ft` : "CAVOK/>5000ft";
+        const ceilTxt = typeof p.ceil_ft === "number" ? `${p.ceil_ft}ft` : "CAVOK/N/A";
         const visTxt = typeof p.vis_m === "number"
-          ? (p.vis_m >= 9999 ? ">=10km" : `${(p.vis_m / 1000).toFixed(1)}km`)
+          ? (p.vis_m >= 9999 ? ">=10km" : `${p.vis_m}m`)
           : "N/A";
         const tagSuffix = p.trend_tag ? ` • ${p.trend_tag}` : "";
-        const vfr = classifyTafPoint(p);
+        const vfr = classifyTafCond({
+          ceilFt: p.ceil_ft,
+          visMeters: p.vis_m,
+          hasFg: p.has_fg
+        });
 
         return `
           <div class="hour-tile ${vfr.tileClass} reveal-item" style="transition-delay:${Math.min(i * 30, 300)}ms;">
@@ -2935,48 +2736,6 @@
           </div>
         `;
       }).join("");
-    }
-
-    function evaluateFlightProfiles(lowestCeilingFt, lowestCover, cats, minVisMeters = null) {
-      const ceil = typeof lowestCeilingFt === "number" ? lowestCeilingFt : null;
-      const hasLifr = cats.includes("LIFR") || cats.includes("IFR");
-      const visKm = typeof minVisMeters === "number" ? minVisMeters / 1000 : null;
-
-      let tdp = { status: "OK", cls: "p-ok", hint: "Marge sous plafond" };
-      if (hasLifr || (ceil !== null && ceil < 1200) || (visKm !== null && visKm < 5)) {
-        tdp = { status: "HORS VFR", cls: "p-no", hint: "Sous 1 200 ft ou visi < 5 km" };
-      } else if ((ceil !== null && ceil <= 2000) || (visKm !== null && visKm < 8)) {
-        tdp = { status: "VFR • VIGILANCE", cls: "p-marg", hint: "Tranche 1 200–2 000 ft ou visu à surveiller" };
-      } else if (ceil === null) {
-        tdp = { status: "CAVOK", cls: "p-cavok", hint: "Pas de couche < 5 000 ft" };
-      }
-
-      let local = { status: "OK", cls: "p-ok", hint: "Bloc VFR 1 200–5 000 ft" };
-      if (hasLifr || (ceil !== null && ceil < 1200) || (visKm !== null && visKm < 5)) {
-        local = { status: "HORS VFR", cls: "p-no", hint: "Sous 1 200 ft ou visi < 5 km" };
-      } else if ((ceil !== null && ceil <= 2000) || (visKm !== null && visKm < 8)) {
-        local = { status: "VFR • VIGILANCE", cls: "p-marg", hint: `Couche ${ceil} ft / visu à surveiller` };
-      } else if (ceil === null) {
-        local = { status: "CAVOK", cls: "p-cavok", hint: "Pas de couche < 5 000 ft" };
-      }
-
-      let nav = { status: "OK", cls: "p-ok", hint: "Bloc VFR / montée à vérifier" };
-      if (hasLifr || (ceil !== null && ceil < 1200) || (visKm !== null && visKm < 5)) {
-        nav = { status: "HORS VFR", cls: "p-no", hint: "Plafond < 1 200 ft ou visi < 5 km" };
-      } else if (ceil !== null && ceil <= 5000) {
-        const isOvercast = lowestCover === "OVC" || lowestCover === "VV";
-        nav = isOvercast
-          ? { status: "VFR • OVC", cls: "p-marg", hint: `Couvert ${ceil} ft (≤ 5 000 ft)` }
-          : { status: "VFR • COUCHE", cls: "p-marg", hint: `Couche ${ceil} ft (1 200–5 000 ft)` };
-      } else if (ceil === null && (visKm === null || visKm >= 10)) {
-        nav = { status: "CAVOK", cls: "p-cavok", hint: "Visi ≥ 10 km, pas de nuage < 5 000 ft" };
-      }
-
-      return [
-        { name: "TDP (1 200 ft)", ...tdp },
-        { name: "Local (2 000–2 500 ft)", ...local },
-        { name: "Nav (> 5 000 ft)", ...nav }
-      ];
     }
 
     function renderDashboard(data, isLive, errorMsg = "") {
@@ -2994,26 +2753,11 @@
       let worstSpreadStation = null;
       let lowestCeilingFt = null;
       let lowestCover = null;
-      let minVisMeters = null;
-      let hasAnyDangerWx = false;
-      let hasAnyBrOrPrecip = false;
 
       for (const m of metars) {
         const info = extractTempDewpointQnh(m.rawOb);
         const ceilInfo = extractCeilingFt(m.rawOb, m.clouds);
-        const visM = parseVisibilityMeters(m.visib, m.rawOb);
         const thr = getSpreadAlertThreshold(info.temp);
-        const rawUpper = (m.rawOb || "").toUpperCase();
-
-        if (/\b(TS|CB|SQ|FC|GR|GS|FG|FZ\w*)\b/.test(rawUpper)) {
-          hasAnyDangerWx = true;
-        }
-        if (/\b(BR|HZ|RA|DZ|SH\w*)\b/.test(rawUpper)) {
-          hasAnyBrOrPrecip = true;
-        }
-        if (typeof visM === "number") {
-          minVisMeters = minVisMeters === null ? visM : Math.min(minVisMeters, visM);
-        }
 
         if (typeof info.spread === "number" && info.spread <= thr) {
           const candidate = {
@@ -3058,10 +2802,7 @@
         : "";
 
       const spreadNote = worstSpreadStation ? ` Pire : ${worstLabel}.` : "";
-      const ceilNote = lowestCeilingFt !== null ? ` Plafond min : ${lowestCeilingFt} ft.` : " Couche > 5 000 ft.";
-      const visNote = typeof minVisMeters === "number"
-        ? ` Visi min : ${minVisMeters >= 9999 ? "≥ 10 km" : `${(minVisMeters / 1000).toFixed(1)} km`}.`
-        : "";
+      const ceilNote = lowestCeilingFt !== null ? ` Min plafond : ${lowestCeilingFt} ft.` : "";
 
       if (worstSpreadStation) {
         icingEl.style.display = "block";
@@ -3071,51 +2812,44 @@
         icingEl.textContent = "";
       }
 
-      const globalRule = evaluateVfrCavokRule({
-        ceilFt: lowestCeilingFt,
-        visMeters: minVisMeters,
-        hasDangerWx: hasAnyDangerWx || cats.includes("LIFR") || cats.includes("IFR"),
-        hasBrOrPrecip,
-        hasTrendDowngrade: false,
-        spread: worstSpreadStation ? worstSpreadStation.spread : null
-      });
+      const hasHardIfr =
+        cats.includes("LIFR") ||
+        (typeof lowestCeilingFt === "number" && lowestCeilingFt < 500);
+      const hasMvfr =
+        cats.includes("IFR") ||
+        cats.includes("MVFR") ||
+        (typeof lowestCeilingFt === "number" && lowestCeilingFt < 1500);
 
       goSub.style.display = "block";
 
-      if (!metars.length) {
+      if (hasHardIfr) {
+        goBox.style.borderLeftColor = "var(--red)";
+        goLabel.className = "go-label t-IFR";
+        goLabel.textContent = "NON (IFR LOCAL)";
+        goSub.textContent = `Plafond bas (<500 ft) ou visi dégradée.${ceilNote}${spreadNote} Vérifier Aéroweb.`;
+        updateStickySummaryStatus("ifr", "IFR");
+      } else if (hasMvfr) {
+        goBox.style.borderLeftColor = "var(--amber)";
+        goLabel.className = "go-label t-MVFR";
+        goLabel.textContent = "MARGINAL (MVFR)";
+        goSub.textContent = `Conditions marginales sur voisins.${ceilNote}${spreadNote} Voir TEMPO & TEMSI.`;
+        updateStickySummaryStatus("mvfr", "MVFR");
+      } else if (cats.includes("VFR")) {
+        goBox.style.borderLeftColor = "var(--green)";
+        goLabel.className = "go-label t-VFR";
+        goLabel.textContent = "OUI (VFR)";
+        goSub.textContent = `Conditions favorables autour de LFPL.${ceilNote}${spreadNote} Valider NOTAM & TEMSI.`;
+        updateStickySummaryStatus("vfr", "VFR");
+      } else {
         goBox.style.borderLeftColor = "var(--muted)";
         goLabel.className = "go-label t-UNK";
         goLabel.textContent = "À VÉRIFIER";
         goSub.textContent = "Données METAR insuffisantes.";
         updateStickySummaryStatus("", "N/A");
-      } else if (globalRule.badge === "IFR") {
-        goBox.style.borderLeftColor = "var(--red)";
-        goLabel.className = "go-label t-IFR";
-        goLabel.textContent = "HORS VFR / IMC";
-        goSub.textContent = `${globalRule.reasons.join(" • ")}.${ceilNote}${visNote}${spreadNote} Vérifier Aéroweb.`;
-        updateStickySummaryStatus("ifr", "HORS VFR");
-      } else if (globalRule.badge === "CAVOK") {
-        goBox.style.borderLeftColor = "var(--cyan)";
-        goLabel.className = "go-label t-CAVOK";
-        goLabel.textContent = "CAVOK";
-        goSub.textContent = `Visi ≥ 10 km, pas de nuage < 5 000 ft, pas de CB.${spreadNote} Valider NOTAM & TEMSI.`;
-        updateStickySummaryStatus("cavok", "CAVOK");
-      } else if (globalRule.vigilance) {
-        goBox.style.borderLeftColor = "var(--amber)";
-        goLabel.className = "go-label t-MVFR";
-        goLabel.textContent = "VFR • VIGILANCE";
-        goSub.textContent = `Bloc VFR (1 200–5 000 ft) avec vigilance (${globalRule.reasons.join(" • ")}).${ceilNote}${visNote}${spreadNote}`;
-        updateStickySummaryStatus("mvfr", "VFR VIG");
-      } else {
-        goBox.style.borderLeftColor = "var(--green)";
-        goLabel.className = "go-label t-VFR";
-        goLabel.textContent = "VFR";
-        goSub.textContent = `Bloc VFR favorable (1 200–5 000 ft ou hors CAVOK).${ceilNote}${visNote}${spreadNote} Valider NOTAM & TEMSI.`;
-        updateStickySummaryStatus("vfr", "VFR");
       }
 
       const profilesEl = document.getElementById("flight-profiles");
-      const profiles = evaluateFlightProfiles(lowestCeilingFt, lowestCover, cats, minVisMeters);
+      const profiles = evaluateFlightProfiles(lowestCeilingFt, lowestCover, cats);
       profilesEl.innerHTML = profiles.map((p) => `
         <div class="profile-row">
           <div>
@@ -3188,25 +2922,14 @@
 
       const mInst = document.getElementById("metar-instant");
       mInst.innerHTML = metars.map((m, i) => {
+        const cls = catClass(m.fltCat);
         const obsT = extractMetarTime(m.rawOb);
         const wind = (typeof m.wdir === "number" && typeof m.wspd === "number")
           ? `${String(Math.round(m.wdir)).padStart(3, "0")}°/${String(Math.round(m.wspd)).padStart(2, "0")}kt`
           : "Vent N/A";
         const vis = formatVisibilityFull(m.visib, m.rawOb);
-        const visM = parseVisibilityMeters(m.visib, m.rawOb);
         const ceilInfo = extractCeilingFt(m.rawOb, m.clouds);
         const tdInfo = extractTempDewpointQnh(m.rawOb);
-        const rawUpper = (m.rawOb || "").toUpperCase();
-        const stRule = evaluateVfrCavokRule({
-          ceilFt: ceilInfo.ft,
-          visMeters: visM,
-          hasDangerWx: /\b(TS|CB|SQ|FC|GR|GS|FG|FZ\w*)\b/.test(rawUpper),
-          hasBrOrPrecip: /\b(BR|HZ|RA|DZ|SH\w*)\b/.test(rawUpper),
-          hasTrendDowngrade: false,
-          spread: tdInfo.spread
-        });
-        const badgeLabel = stRule.vigilance ? `${stRule.badge} • VIG` : stRule.badge;
-        const cls = catClass(stRule.badge);
         const tdStr = tdInfo.temp !== null && tdInfo.dew !== null
           ? `T° ${tdInfo.temp}° / Td ${tdInfo.dew}° (Δ ${tdInfo.spread}°)`
           : "T°/Td N/A";
@@ -3216,7 +2939,7 @@
         return `
           <div class="metar-row reveal-item" style="transition-delay:${Math.min(i * 40, 200)}ms;">
             <div class="metar-top">
-              <span class="badge c-${cls}">${badgeLabel}</span>
+              <span class="badge c-${cls}">${m.fltCat || "N/A"}</span>
               <strong>${m.icaoId || ""}</strong>
               <span class="meta">${obsT}</span>
               <span class="mono">• ${wind}</span>
@@ -3233,20 +2956,10 @@
 
       const mDec = document.getElementById("metar-decoded");
       mDec.innerHTML = metars.map((m, i) => {
-        const ceilInfo = extractCeilingFt(m.rawOb, m.clouds);
-        const visM = parseVisibilityMeters(m.visib, m.rawOb);
-        const rawUpper = (m.rawOb || "").toUpperCase();
-        const stRule = evaluateVfrCavokRule({
-          ceilFt: ceilInfo.ft,
-          visMeters: visM,
-          hasDangerWx: /\b(TS|CB|SQ|FC|GR|GS|FG|FZ\w*)\b/.test(rawUpper),
-          hasBrOrPrecip: /\b(BR|HZ|RA|DZ|SH\w*)\b/.test(rawUpper),
-          hasTrendDowngrade: false
-        });
-        const cls = catClass(stRule.badge);
+        const cls = catClass(m.fltCat);
         return `
           <div class="decoded-card reveal-item" style="transition-delay:${Math.min(i * 40, 200)}ms;">
-            <div><strong class="t-${cls}">${m.icaoId || ""} [${stRule.vigilance ? `${stRule.badge} • VIG` : stRule.badge}]</strong></div>
+            <div><strong class="t-${cls}">${m.icaoId || ""} [${m.fltCat || "N/A"}]</strong></div>
             <div class="raw-line">${m.rawOb || ""}</div>
             <div class="fr-line">→ ${traduireMessage(m.rawOb)}</div>
           </div>
@@ -3558,11 +3271,9 @@
           targetCeilY = 0.22 + (clampedFt / 5000) * 1.25;
           targetCeilColor = ceilingFt !== null && ceilingFt < 1200
             ? 0xef4444
-            : ceilingFt !== null && ceilingFt < 2000
+            : ceilingFt !== null && ceilingFt < 2500
             ? 0xf59e0b
-            : ceilingFt !== null && ceilingFt <= 5000
-            ? 0x10b981
-            : 0x22d3ee;
+            : 0x38bdf8;
 
           ceilingPlane.material.color.setHex(targetCeilColor);
           ceilingRing.material.color.setHex(targetCeilColor);
