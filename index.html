@@ -202,9 +202,9 @@
 
     .maj-pill {
       font-family: var(--mono);
-      font-size: 10.5px;
+      font-size: 11px;
       font-weight: 800;
-      padding: 2px 8px;
+      padding: 4px 10px;
       border-radius: 999px;
       border: 1px solid var(--border);
       background: var(--card-2);
@@ -744,7 +744,7 @@
       <div class="header-right">
         <span id="clock-utc" class="clock-pill">UTC : --:--</span>
         <span id="clock-loc" class="clock-pill">PARIS : --:--</span>
-        <span id="last-maj" class="meta">MAJ : --/-- --:--Z</span>
+        <span id="last-maj" class="maj-pill">MAJ --:--Z • --m</span>
         <button id="btn-refresh" class="primary" type="button">Actualiser</button>
         <button id="btn-pdf" type="button">PDF</button>
       </div>
@@ -765,11 +765,11 @@
       <div class="card">
         <div class="card-header-row">
           <p class="card-title">Voler Maintenant ?</p>
-          <span id="go-maj-badge" class="maj-pill">MAJ --:--Z</span>
+          <span id="last-metar-utc" class="meta">METAR --:--Z</span>
         </div>
         <div id="go-box" class="go-box">
           <div id="go-label" class="go-label t-UNK">CHARGEMENT...</div>
-          <p id="go-sub" class="go-sub" style="display:none;"></p>
+          <p id="go-sub" class="go-sub">Analyse des plafonds, visibilités et écarts T-Td en cours.</p>
         </div>
         <div id="icing-alert" class="icing-alert-banner" style="display:none;"></div>
         <div id="flight-profiles" class="profiles-list"></div>
@@ -1132,12 +1132,12 @@
     }
 
     function updateMajVisuals(isoStr) {
-      const badge = document.getElementById("go-maj-badge");
+      const badge = document.getElementById("last-maj");
       if (!badge) return;
       const dt = isoStr ? new Date(isoStr) : null;
       if (!dt || Number.isNaN(dt.getTime())) {
         badge.className = "maj-pill";
-        badge.textContent = "MAJ --:--Z";
+        badge.textContent = "MAJ --:--Z • --m";
         return;
       }
       const hhmmUtc = dt.toISOString().slice(11, 16);
@@ -1181,6 +1181,24 @@
     function extractMetarTime(rawOb = "") {
       const m = rawOb.match(/\b(\d{6})Z\b/);
       return m ? `${m[1]}Z` : "";
+    }
+
+    function extractLatestMetarUtc(metars = []) {
+      let best = null;
+      for (const m of metars) {
+        const raw = m.rawOb || "";
+        const match = raw.match(/\b(\d{2})(\d{2})(\d{2})Z\b/);
+        if (match) {
+          const day = parseInt(match[1], 10);
+          const hh = match[2];
+          const mm = match[3];
+          const score = day * 10000 + parseInt(hh, 10) * 100 + parseInt(mm, 10);
+          if (!best || score > best.score) {
+            best = { score, label: `${hh}:${mm}Z` };
+          }
+        }
+      }
+      return best ? best.label : "--:--Z";
     }
 
     function extractCeilingFt(rawOb = "", clouds = []) {
@@ -1707,12 +1725,9 @@
       const { metars = [], tafs = [], wintem = null, hourly24 = [], generatedAt = "" } = data;
       const dt = generatedAt ? new Date(generatedAt) : new Date();
       lastGeneratedAtIso = Number.isNaN(dt.getTime()) ? "" : dt.toISOString();
-      const majStr = Number.isNaN(dt.getTime())
-        ? generatedAt
-        : dt.toISOString().slice(0, 16).replace("T", " ") + "Z";
 
-      document.getElementById("last-maj").textContent = `MAJ : ${majStr}`;
       updateMajVisuals(lastGeneratedAtIso);
+      document.getElementById("last-metar-utc").textContent = `METAR ${extractLatestMetarUtc(metars)}`;
       document.getElementById("source-info").textContent = isLive
         ? "LFPL sans METAR/TAF • Voisins live"
         : `Repli local${errorMsg ? ` (${errorMsg})` : ""}`;
@@ -1766,6 +1781,9 @@
         ? `${worstSpreadStation.icaoId} (T-Td ${worstSpreadStation.spread}°C${worstSpreadStation.temp !== null ? ` / T${worstSpreadStation.temp}°C` : ""})`
         : "";
 
+      const spreadNote = worstSpreadStation ? ` Pire : ${worstLabel}.` : "";
+      const ceilNote = lowestCeilingFt !== null ? ` Min plafond : ${lowestCeilingFt} ft.` : "";
+
       if (worstSpreadStation) {
         icingEl.style.display = "block";
         icingEl.textContent = `Alerte givrage (carbu / admission) : air proche de la saturation sur ${worstLabel}. Surveiller régime/PA, réchauffe carbu selon manuel et humidité/brume.`;
@@ -1782,24 +1800,28 @@
         cats.includes("MVFR") ||
         (typeof lowestCeilingFt === "number" && lowestCeilingFt < 1500);
 
-      goSub.style.display = "none";
+      goSub.style.display = "block";
 
       if (hasHardIfr) {
         goBox.style.borderLeftColor = "var(--red)";
         goLabel.className = "go-label t-IFR";
         goLabel.textContent = "NON (IFR LOCAL)";
+        goSub.textContent = `Plafond bas (<500 ft) ou visi dégradée.${ceilNote}${spreadNote} Vérifier Aéroweb.`;
       } else if (hasMvfr) {
         goBox.style.borderLeftColor = "var(--amber)";
         goLabel.className = "go-label t-MVFR";
         goLabel.textContent = "MARGINAL (MVFR)";
+        goSub.textContent = `Conditions marginales sur voisins.${ceilNote}${spreadNote} Voir TEMPO & TEMSI.`;
       } else if (cats.includes("VFR")) {
         goBox.style.borderLeftColor = "var(--green)";
         goLabel.className = "go-label t-VFR";
         goLabel.textContent = "OUI (VFR)";
+        goSub.textContent = `Conditions favorables autour de LFPL.${ceilNote}${spreadNote} Valider NOTAM & TEMSI.`;
       } else {
         goBox.style.borderLeftColor = "var(--muted)";
         goLabel.className = "go-label t-UNK";
         goLabel.textContent = "À VÉRIFIER";
+        goSub.textContent = "Données METAR insuffisantes.";
       }
 
       const profilesEl = document.getElementById("flight-profiles");
