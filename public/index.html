@@ -313,13 +313,15 @@
 
     .scene3d-viewport {
       position: relative;
-      height: 248px;
+      height: 256px;
       border-radius: 8px;
       border: 1px solid var(--border);
       background:
         radial-gradient(circle at 50% 45%, rgba(56, 189, 248, 0.14), transparent 68%),
         linear-gradient(180deg, #070d19 0%, #0b1324 100%);
       overflow: hidden;
+      touch-action: none;
+      cursor: grab;
     }
 
     #three-canvas-host {
@@ -333,6 +335,57 @@
       width: 100% !important;
       height: 100% !important;
       display: block;
+    }
+
+    .scene3d-labels-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 3;
+    }
+
+    .label-3d {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
+      user-select: none;
+      white-space: nowrap;
+      will-change: left, top, opacity;
+    }
+
+    .label-cardinal {
+      font-size: 10.5px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      color: #94a3b8;
+      padding: 1px 5px;
+      border-radius: 5px;
+      background: rgba(7, 12, 22, 0.76);
+      border: 1px solid rgba(148, 163, 184, 0.24);
+    }
+
+    .label-cardinal.is-north {
+      color: #e2e8f0;
+      border-color: rgba(56, 189, 248, 0.45);
+    }
+
+    .label-rwy {
+      font-size: 11px;
+      font-weight: 900;
+      padding: 2px 6px;
+      border-radius: 5px;
+      background: rgba(7, 12, 22, 0.9);
+      border: 1px solid rgba(56, 189, 248, 0.48);
+      color: #38bdf8;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+    }
+
+    .label-rwy.is-inactive {
+      color: #94a3b8;
+      border-color: rgba(100, 116, 139, 0.35);
+      opacity: 0.85;
     }
 
     .scene3d-hud-top {
@@ -355,7 +408,7 @@
       font-weight: 700;
       padding: 3px 7px;
       border-radius: 6px;
-      background: rgba(7, 12, 22, 0.82);
+      background: rgba(7, 12, 22, 0.84);
       border: 1px solid rgba(148, 163, 184, 0.24);
       color: var(--text);
       backdrop-filter: blur(6px);
@@ -382,7 +435,7 @@
       font-family: var(--mono);
       font-size: 9.5px;
       color: var(--muted);
-      background: rgba(7, 12, 22, 0.82);
+      background: rgba(7, 12, 22, 0.84);
       border: 1px solid rgba(148, 163, 184, 0.2);
       border-radius: 6px;
       padding: 3px 7px;
@@ -402,7 +455,8 @@
       padding: 12px;
     }
 
-    .scene3d-viewport.is-fallback #three-canvas-host {
+    .scene3d-viewport.is-fallback #three-canvas-host,
+    .scene3d-viewport.is-fallback .scene3d-labels-layer {
       display: none;
     }
 
@@ -411,11 +465,18 @@
     }
 
     .scene3d-controls {
-      display: grid;
-      grid-template-columns: 1fr auto;
-      gap: 8px 10px;
+      display: flex;
+      flex-wrap: wrap;
       align-items: center;
+      justify-content: space-between;
+      gap: 6px;
       margin-top: 8px;
+    }
+
+    .scene3d-btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
     }
 
     .scene3d-legend {
@@ -1041,7 +1102,7 @@
         margin-bottom: 10px;
       }
       .scene3d-viewport {
-        height: 220px;
+        height: 228px;
       }
       .timeline {
         grid-template-columns: 1fr;
@@ -1088,7 +1149,7 @@
         box-shadow: none;
         border-bottom-color: #d1d5db;
       }
-      .scroll-progress, .sticky-summary, button, a.link-btn, .status-banner, input[type="range"], .scene3d-controls, .scene3d-legend {
+      .scroll-progress, .sticky-summary, button, a.link-btn, .status-banner, input[type="range"], .scene3d-controls, .scene3d-legend, .scene3d-labels-layer {
         display: none !important;
       }
       .scene3d-viewport {
@@ -1201,6 +1262,14 @@
             </div>
 
             <div id="three-canvas-host"></div>
+            <div id="scene3d-labels-layer" class="scene3d-labels-layer" aria-hidden="true">
+              <span id="lbl-3d-n" class="label-3d label-cardinal is-north">N</span>
+              <span id="lbl-3d-e" class="label-3d label-cardinal">E</span>
+              <span id="lbl-3d-s" class="label-3d label-cardinal">S</span>
+              <span id="lbl-3d-o" class="label-3d label-cardinal">O</span>
+              <span id="lbl-3d-rwy08" class="label-3d label-rwy">08</span>
+              <span id="lbl-3d-rwy26" class="label-3d label-rwy">26</span>
+            </div>
 
             <div id="fallback-2d" class="fallback-2d" aria-label="Schéma léger piste 08/26 et plafond">
               <svg width="100%" height="150" viewBox="0 0 420 150" role="img">
@@ -1233,18 +1302,18 @@
           </div>
 
           <div class="scene3d-controls">
-            <div class="slider-item">
-              <label for="slider-ceil-ref">
-                <span>Repère plafond 3D (ft AGL)</span>
-                <span id="lbl-ceil-ref" class="slider-val">Auto (METAR)</span>
-              </label>
-              <input id="slider-ceil-ref" type="range" min="0" max="5000" step="100" value="0" title="0 = Auto depuis METAR, sinon simulation visuelle en pieds" />
+            <span class="meta" style="font-size:10.5px;">Glisser / molette / pincer ou boutons :</span>
+            <div class="scene3d-btn-group">
+              <button id="btn-cam-zoom-in" type="button" style="padding:4px 8px; font-size:11px;" title="Zoomer">+</button>
+              <button id="btn-cam-zoom-out" type="button" style="padding:4px 8px; font-size:11px;" title="Dézoomer">−</button>
+              <button id="btn-cam-up" type="button" style="padding:4px 8px; font-size:11px;" title="Monter la caméra">↑ Haut</button>
+              <button id="btn-cam-down" type="button" style="padding:4px 8px; font-size:11px;" title="Descendre la caméra">↓ Bas</button>
+              <button id="btn-cam-reset" type="button" style="padding:4px 8px; font-size:11px;" title="Réinitialiser la caméra">↺ Reset</button>
             </div>
-            <button id="btn-ceil-auto" type="button" style="padding:5px 8px; font-size:11px;">Auto METAR</button>
           </div>
 
           <div class="scene3d-legend">
-            <strong>Lecture 3D :</strong> piste <code>08/26</code> (repère bleu sur le QFU retenu), flèche <strong>ambre</strong> = sens de déplacement du vent, disque <strong>horizontal</strong> = repère visuel de plafond en <code>ft</code> (rouge &lt; 1 200 ft, ambre &lt; 2 500 ft, bleu ≥ 2 500 ft).
+            <strong>Lecture 3D :</strong> piste <code>08/26</code> (repère bleu sur le QFU retenu), flèche <strong>ambre</strong> = sens de déplacement du vent, disque <strong>horizontal</strong> = plafond METAR en <code>ft</code> (rouge &lt; 1 200 ft, ambre &lt; 2 500 ft, bleu ≥ 2 500 ft).
           </div>
         </div>
 
@@ -1551,7 +1620,6 @@
     let lastGeneratedAtIso = "";
     let latestMetarUtcInfo = null;
     let detectedLowestCeilingFt = null;
-    let manualCeilingFt = null;
     let forceFallback2d = false;
     let scrollNorm = 0;
 
@@ -1643,16 +1711,10 @@
       }
     }
 
-    function getActiveCeilingFt() {
-      if (typeof manualCeilingFt === "number") return manualCeilingFt;
-      return typeof detectedLowestCeilingFt === "number" ? detectedLowestCeilingFt : null;
-    }
-
     function sync3dAndFallbackState(wdir, wspd, wgst, chosenQfu) {
-      const activeCeil = getActiveCeilingFt();
+      const activeCeil = typeof detectedLowestCeilingFt === "number" ? detectedLowestCeilingFt : null;
       const hudWind = document.getElementById("hud-3d-wind");
       const hudCeil = document.getElementById("hud-3d-ceil");
-      const lblCeil = document.getElementById("lbl-ceil-ref");
 
       const dirStr = String(wdir).padStart(3, "0");
       const spdStr = wgst ? `${wspd}G${wgst}kt` : `${wspd}kt`;
@@ -1660,9 +1722,6 @@
 
       const ceilText = activeCeil !== null ? `${activeCeil} ft` : "CAVOK / >=5000 ft";
       if (hudCeil) hudCeil.textContent = `PLAFOND REPÈRE : ${ceilText}`;
-      if (lblCeil) {
-        lblCeil.textContent = manualCeilingFt !== null ? `${manualCeilingFt} ft (Manuel)` : "Auto (METAR)";
-      }
 
       const refTdp = document.getElementById("ref-tdp");
       const refLoc = document.getElementById("ref-loc");
@@ -3213,16 +3272,20 @@
       setFallbackMode(!forceFallback2d, "Basculé en 2D léger");
     });
 
-    document.getElementById("slider-ceil-ref").addEventListener("input", (e) => {
-      const val = parseInt(e.target.value, 10);
-      manualCeilingFt = val > 0 ? val : null;
-      syncCalculatorUI(false);
+    document.getElementById("btn-cam-zoom-in").addEventListener("click", () => {
+      window.Scene3DController?.nudgeCamera({ zoomDelta: -0.9 });
     });
-
-    document.getElementById("btn-ceil-auto").addEventListener("click", () => {
-      manualCeilingFt = null;
-      document.getElementById("slider-ceil-ref").value = 0;
-      syncCalculatorUI(false);
+    document.getElementById("btn-cam-zoom-out").addEventListener("click", () => {
+      window.Scene3DController?.nudgeCamera({ zoomDelta: 0.9 });
+    });
+    document.getElementById("btn-cam-up").addEventListener("click", () => {
+      window.Scene3DController?.nudgeCamera({ yDelta: 0.45 });
+    });
+    document.getElementById("btn-cam-down").addEventListener("click", () => {
+      window.Scene3DController?.nudgeCamera({ yDelta: -0.45 });
+    });
+    document.getElementById("btn-cam-reset").addEventListener("click", () => {
+      window.Scene3DController?.resetCamera();
     });
 
     ["slider-wdir", "slider-wspd", "slider-wgst", "sel-rwy"].forEach((id) => {
@@ -3244,6 +3307,13 @@
 
     const host = document.getElementById("three-canvas-host");
     const vp = document.getElementById("scene3d-viewport");
+
+    const elN = document.getElementById("lbl-3d-n");
+    const elE = document.getElementById("lbl-3d-e");
+    const elS = document.getElementById("lbl-3d-s");
+    const elO = document.getElementById("lbl-3d-o");
+    const elRwy08 = document.getElementById("lbl-3d-rwy08");
+    const elRwy26 = document.getElementById("lbl-3d-rwy26");
 
     function hasWebGL() {
       try {
@@ -3267,7 +3337,7 @@
 
       const scene = new THREE.Scene();
       const camera = new THREE.PerspectiveCamera(36, 2, 0.1, 100);
-      const lookTarget = new THREE.Vector3(0, 0.65, 0);
+      const lookTarget = new THREE.Vector3(0, 0.62, 0);
 
       scene.add(new THREE.AmbientLight(0xdbeafe, 0.95));
       const dirLight = new THREE.DirectionalLight(0x38bdf8, 1.25);
@@ -3296,19 +3366,19 @@
       worldGroup.add(ringMesh);
 
       const runwayGroup = new THREE.Group();
-      runwayGroup.rotation.y = THREE.MathUtils.degToRad(-10);
+      runwayGroup.rotation.y = THREE.MathUtils.degToRad(10);
       worldGroup.add(runwayGroup);
 
       const rwyStrip = new THREE.Mesh(
-        new THREE.BoxGeometry(2.75, 0.025, 0.32),
+        new THREE.BoxGeometry(2.65, 0.025, 0.32),
         new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.8 })
       );
       rwyStrip.position.y = 0.02;
       runwayGroup.add(rwyStrip);
 
       const centerMat = new THREE.MeshBasicMaterial({ color: 0xe2e8f0 });
-      for (let x = -1.05; x <= 1.05; x += 0.42) {
-        const dash = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.03, 0.035), centerMat);
+      for (let x = -1.0; x <= 1.0; x += 0.4) {
+        const dash = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.03, 0.035), centerMat);
         dash.position.set(x, 0.025, 0);
         runwayGroup.add(dash);
       }
@@ -3317,14 +3387,14 @@
         new THREE.BoxGeometry(0.12, 0.045, 0.38),
         new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
       );
-      qfu08Marker.position.set(1.3, 0.03, 0);
+      qfu08Marker.position.set(1.25, 0.03, 0);
       runwayGroup.add(qfu08Marker);
 
       const qfu26Marker = new THREE.Mesh(
         new THREE.BoxGeometry(0.12, 0.045, 0.38),
         new THREE.MeshBasicMaterial({ color: 0x64748b })
       );
-      qfu26Marker.position.set(-1.3, 0.03, 0);
+      qfu26Marker.position.set(-1.25, 0.03, 0);
       runwayGroup.add(qfu26Marker);
 
       const windPivot = new THREE.Group();
@@ -3332,7 +3402,7 @@
       worldGroup.add(windPivot);
 
       const shaft = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.032, 0.032, 1.35, 12),
+        new THREE.CylinderGeometry(0.032, 0.032, 1.3, 12),
         new THREE.MeshBasicMaterial({ color: 0xf59e0b })
       );
       shaft.rotation.x = Math.PI / 2;
@@ -3343,7 +3413,7 @@
         new THREE.MeshBasicMaterial({ color: 0xf59e0b })
       );
       cone.rotation.x = Math.PI / 2;
-      cone.position.z = 0.78;
+      cone.position.z = 0.76;
       windPivot.add(cone);
 
       const ceilingPlane = new THREE.Mesh(
@@ -3367,19 +3437,168 @@
       ceilingRing.position.y = 0.905;
       worldGroup.add(ceilingRing);
 
+      const cardRadius = 2.38;
+      const anchorN = new THREE.Vector3(0, 0.06, -cardRadius);
+      const anchorE = new THREE.Vector3(cardRadius, 0.06, 0);
+      const anchorS = new THREE.Vector3(0, 0.06, cardRadius);
+      const anchorO = new THREE.Vector3(-cardRadius, 0.06, 0);
+
+      const rwyAngleRad = THREE.MathUtils.degToRad(10);
+      const rwyTipDist = 1.56;
+      const anchor08 = new THREE.Vector3(
+        Math.cos(rwyAngleRad) * rwyTipDist,
+        0.08,
+        -Math.sin(rwyAngleRad) * rwyTipDist
+      );
+      const anchor26 = new THREE.Vector3(
+        -Math.cos(rwyAngleRad) * rwyTipDist,
+        0.08,
+        Math.sin(rwyAngleRad) * rwyTipDist
+      );
+
+      const tempProj = new THREE.Vector3();
+      let viewW = 320;
+      let viewH = 220;
+
+      function placeLabel(el, worldPos, padX = 24, padY = 18) {
+        if (!el) return;
+        tempProj.copy(worldPos).project(camera);
+        if (tempProj.z > 1) {
+          el.style.opacity = "0";
+          return;
+        }
+        const rawX = (tempProj.x * 0.5 + 0.5) * viewW;
+        const rawY = (-tempProj.y * 0.5 + 0.5) * viewH;
+        const clampedX = Math.max(padX, Math.min(viewW - padX, rawX));
+        const clampedY = Math.max(padY, Math.min(viewH - padY, rawY));
+        el.style.left = `${clampedX.toFixed(1)}px`;
+        el.style.top = `${clampedY.toFixed(1)}px`;
+        el.style.opacity = "1";
+      }
+
+      function updateProjectedLabels() {
+        if (vp.classList.contains("is-fallback")) return;
+        placeLabel(elN, anchorN, 22, 34);
+        placeLabel(elE, anchorE, 24, 24);
+        placeLabel(elS, anchorS, 22, 34);
+        placeLabel(elO, anchorO, 24, 24);
+        placeLabel(elRwy08, anchor08, 24, 24);
+        placeLabel(elRwy26, anchor26, 24, 24);
+      }
+
       let targetWindRotY = THREE.MathUtils.degToRad(20);
       let targetCeilY = 0.9;
       let targetCeilColor = 0x38bdf8;
       let scrollFactor = 0;
 
+      const DEFAULT_CAM = { dist: 7.4, yOffset: 2.15, yawOffset: 0 };
+      let camDist = DEFAULT_CAM.dist;
+      let camYOffset = DEFAULT_CAM.yOffset;
+      let camYawOffset = DEFAULT_CAM.yawOffset;
+
+      function clampCam() {
+        camDist = Math.max(4.0, Math.min(13.5, camDist));
+        camYOffset = Math.max(0.65, Math.min(5.2, camYOffset));
+      }
+
+      function nudgeCamera({ zoomDelta = 0, yDelta = 0, yawDelta = 0 }) {
+        camDist += zoomDelta;
+        camYOffset += yDelta;
+        camYawOffset += yawDelta;
+        clampCam();
+      }
+
+      function resetCamera() {
+        camDist = DEFAULT_CAM.dist;
+        camYOffset = DEFAULT_CAM.yOffset;
+        camYawOffset = DEFAULT_CAM.yawOffset;
+      }
+
+      vp.addEventListener(
+        "wheel",
+        (e) => {
+          if (vp.classList.contains("is-fallback")) return;
+          e.preventDefault();
+          camDist += e.deltaY * 0.004;
+          clampCam();
+        },
+        { passive: false }
+      );
+
+      const activePointers = new Map();
+      let lastSinglePos = null;
+      let lastPinchDist = null;
+
+      function getPinchDistance() {
+        const pts = [...activePointers.values()];
+        if (pts.length < 2) return null;
+        const dx = pts[0].x - pts[1].x;
+        const dy = pts[0].y - pts[1].y;
+        return Math.hypot(dx, dy);
+      }
+
+      vp.addEventListener("pointerdown", (e) => {
+        if (vp.classList.contains("is-fallback")) return;
+        activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        vp.style.cursor = "grabbing";
+        if (activePointers.size === 1) {
+          lastSinglePos = { x: e.clientX, y: e.clientY };
+          lastPinchDist = null;
+        } else if (activePointers.size === 2) {
+          lastPinchDist = getPinchDistance();
+          lastSinglePos = null;
+        }
+      });
+
+      vp.addEventListener("pointermove", (e) => {
+        if (!activePointers.has(e.pointerId) || vp.classList.contains("is-fallback")) return;
+        activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+        if (activePointers.size >= 2) {
+          const d = getPinchDistance();
+          if (lastPinchDist !== null && d !== null) {
+            camDist += (lastPinchDist - d) * 0.015;
+            clampCam();
+          }
+          lastPinchDist = d;
+          return;
+        }
+
+        if (lastSinglePos) {
+          const dx = e.clientX - lastSinglePos.x;
+          const dy = e.clientY - lastSinglePos.y;
+          camYOffset += -dy * 0.012;
+          camYawOffset += -dx * 0.006;
+          clampCam();
+          lastSinglePos = { x: e.clientX, y: e.clientY };
+        }
+      });
+
+      function releasePointer(e) {
+        activePointers.delete(e.pointerId);
+        if (activePointers.size === 0) {
+          lastSinglePos = null;
+          lastPinchDist = null;
+          vp.style.cursor = "grab";
+        } else if (activePointers.size === 1) {
+          const only = [...activePointers.values()][0];
+          lastSinglePos = { x: only.x, y: only.y };
+          lastPinchDist = null;
+        }
+      }
+
+      vp.addEventListener("pointerup", releasePointer);
+      vp.addEventListener("pointercancel", releasePointer);
+
       function resize() {
         if (!host || vp.classList.contains("is-fallback")) return;
         const rect = host.getBoundingClientRect();
-        const w = Math.max(1, Math.floor(rect.width || host.clientWidth || 320));
-        const h = Math.max(1, Math.floor(rect.height || host.clientHeight || 220));
-        camera.aspect = w / h;
+        viewW = Math.max(1, Math.floor(rect.width || host.clientWidth || 320));
+        viewH = Math.max(1, Math.floor(rect.height || host.clientHeight || 220));
+        camera.aspect = viewW / viewH;
         camera.updateProjectionMatrix();
-        renderer.setSize(w, h, false);
+        renderer.setSize(viewW, viewH, false);
+        updateProjectedLabels();
       }
 
       if ("ResizeObserver" in window) {
@@ -3390,14 +3609,18 @@
 
       window.Scene3DController = {
         updateTelemetry({ wdir, wspd, chosenQfu, ceilingFt }) {
-          const flowDeg = (wdir + 180) % 360;
-          targetWindRotY = THREE.MathUtils.degToRad(flowDeg);
+          targetWindRotY = THREE.MathUtils.degToRad(wdir || 0);
 
           const scaleFactor = 0.72 + Math.min(1.15, (wspd || 5) / 20);
           windPivot.scale.set(1, 1, scaleFactor);
 
-          qfu08Marker.material.color.setHex(chosenQfu === 80 ? 0x38bdf8 : 0x475569);
-          qfu26Marker.material.color.setHex(chosenQfu === 260 ? 0x38bdf8 : 0x475569);
+          const is08 = chosenQfu === 80;
+          const is26 = chosenQfu === 260;
+          qfu08Marker.material.color.setHex(is08 ? 0x38bdf8 : 0x475569);
+          qfu26Marker.material.color.setHex(is26 ? 0x38bdf8 : 0x475569);
+
+          if (elRwy08) elRwy08.classList.toggle("is-inactive", !is08);
+          if (elRwy26) elRwy26.classList.toggle("is-inactive", !is26);
 
           const clampedFt = ceilingFt === null ? 5000 : Math.max(200, Math.min(5000, ceilingFt));
           targetCeilY = 0.22 + (clampedFt / 5000) * 1.25;
@@ -3412,7 +3635,9 @@
         },
         setScrollProgress(p) {
           scrollFactor = p;
-        }
+        },
+        nudgeCamera,
+        resetCamera
       };
 
       function animate() {
@@ -3423,14 +3648,14 @@
         ceilingPlane.position.y = THREE.MathUtils.lerp(ceilingPlane.position.y, targetCeilY, 0.12);
         ceilingRing.position.y = ceilingPlane.position.y + 0.005;
 
-        const camAngle = -0.32 + scrollFactor * 0.35;
-        const dist = 7.2;
-        camera.position.x = Math.sin(camAngle) * dist;
-        camera.position.z = Math.cos(camAngle) * dist;
-        camera.position.y = 2.05 - scrollFactor * 0.45;
+        const camAngle = -0.32 + scrollFactor * 0.35 + camYawOffset;
+        camera.position.x = Math.sin(camAngle) * camDist;
+        camera.position.z = Math.cos(camAngle) * camDist;
+        camera.position.y = Math.max(0.5, camYOffset - scrollFactor * 0.35);
         camera.lookAt(lookTarget);
 
         renderer.render(scene, camera);
+        updateProjectedLabels();
       }
       animate();
     }
