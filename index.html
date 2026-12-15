@@ -765,7 +765,7 @@
       <div class="card">
         <div class="card-header-row">
           <p class="card-title">Voler Maintenant ?</p>
-          <span id="last-metar-utc" class="meta">METAR --:--Z</span>
+          <span id="last-metar-utc" class="maj-pill">Last Metar --:--Z • --m</span>
         </div>
         <div id="go-box" class="go-box">
           <div id="go-label" class="go-label t-UNK">CHARGEMENT...</div>
@@ -1124,6 +1124,7 @@
 
     let currentWintemLevels = FALLBACK_DATA.wintem.levels;
     let lastGeneratedAtIso = "";
+    let latestMetarUtcInfo = null;
 
     function getSpreadAlertThreshold(tempC) {
       if (typeof tempC !== "number" || Number.isNaN(tempC)) return 2;
@@ -1131,22 +1132,18 @@
       return 2;
     }
 
-    function updateMajVisuals(isoStr) {
-      const badge = document.getElementById("last-maj");
-      if (!badge) return;
+    function formatAgeBadge(isoStr, prefixLabel, agingMin = 30, staleMin = 60) {
       const dt = isoStr ? new Date(isoStr) : null;
       if (!dt || Number.isNaN(dt.getTime())) {
-        badge.className = "maj-pill";
-        badge.textContent = "MAJ --:--Z • --m";
-        return;
+        return { cls: "maj-pill", text: `${prefixLabel} --:--Z • --m` };
       }
       const hhmmUtc = dt.toISOString().slice(11, 16);
       const ageMin = Math.max(0, Math.round((Date.now() - dt.getTime()) / 60000));
       let cls = "maj-fresh";
       let ageLabel = `${ageMin}m`;
-      if (ageMin > 60) {
+      if (ageMin > staleMin) {
         cls = "maj-stale";
-      } else if (ageMin >= 30) {
+      } else if (ageMin >= agingMin) {
         cls = "maj-aging";
       }
       if (ageMin >= 60) {
@@ -1154,8 +1151,32 @@
         const m = ageMin % 60;
         ageLabel = `${h}h${String(m).padStart(2, "0")}`;
       }
-      badge.className = `maj-pill ${cls}`;
-      badge.textContent = `MAJ ${hhmmUtc}Z • ${ageLabel}`;
+      return {
+        cls: `maj-pill ${cls}`,
+        text: `${prefixLabel} ${hhmmUtc}Z • ${ageLabel}`
+      };
+    }
+
+    function updateMajVisuals(isoStr) {
+      const badge = document.getElementById("last-maj");
+      if (!badge) return;
+      const info = formatAgeBadge(isoStr, "MAJ", 30, 60);
+      badge.className = info.cls;
+      badge.textContent = info.text;
+    }
+
+    function updateLastMetarVisuals(metarInfo) {
+      const badge = document.getElementById("last-metar-utc");
+      if (!badge) return;
+      if (!metarInfo || !metarInfo.iso) {
+        badge.className = "maj-pill";
+        badge.textContent = "Last Metar --:--Z • --m";
+        return;
+      }
+      // Cycle METAR standard = 30 min (+5 min diffusion) -> ambre dès 35 min, rouge après 65 min
+      const info = formatAgeBadge(metarInfo.iso, "Last Metar", 35, 65);
+      badge.className = info.cls;
+      badge.textContent = info.text;
     }
 
     function updateClocks() {
@@ -1171,6 +1192,9 @@
       if (lastGeneratedAtIso) {
         updateMajVisuals(lastGeneratedAtIso);
       }
+      if (latestMetarUtcInfo) {
+        updateLastMetarVisuals(latestMetarUtcInfo);
+      }
     }
 
     function catClass(cat) {
@@ -1183,22 +1207,34 @@
       return m ? `${m[1]}Z` : "";
     }
 
-    function extractLatestMetarUtc(metars = []) {
+    function extractLatestMetarUtcInfo(metars = [], refDateStr = "") {
+      const refDate = refDateStr ? new Date(refDateStr) : new Date();
+      const baseYear = Number.isNaN(refDate.getTime()) ? new Date().getUTCFullYear() : refDate.getUTCFullYear();
+      const baseMonth = Number.isNaN(refDate.getTime()) ? new Date().getUTCMonth() : refDate.getUTCMonth();
+
       let best = null;
       for (const m of metars) {
         const raw = m.rawOb || "";
         const match = raw.match(/\b(\d{2})(\d{2})(\d{2})Z\b/);
         if (match) {
           const day = parseInt(match[1], 10);
-          const hh = match[2];
-          const mm = match[3];
-          const score = day * 10000 + parseInt(hh, 10) * 100 + parseInt(mm, 10);
+          const hh = parseInt(match[2], 10);
+          const mm = parseInt(match[3], 10);
+          const score = day * 10000 + hh * 100 + mm;
           if (!best || score > best.score) {
-            best = { score, label: `${hh}:${mm}Z` };
+            let candidate = new Date(Date.UTC(baseYear, baseMonth, day, hh, mm, 0));
+            if (!Number.isNaN(refDate.getTime()) && candidate.getTime() - refDate.getTime() > 36 * 3600 * 1000) {
+              candidate = new Date(Date.UTC(baseYear, baseMonth - 1, day, hh, mm, 0));
+            }
+            best = {
+              score,
+              iso: candidate.toISOString(),
+              label: `${String(hh).padStart(2, "0")}:${String(mm).padStart(2, "0")}Z`
+            };
           }
         }
       }
-      return best ? best.label : "--:--Z";
+      return best;
     }
 
     function extractCeilingFt(rawOb = "", clouds = []) {
@@ -1725,9 +1761,10 @@
       const { metars = [], tafs = [], wintem = null, hourly24 = [], generatedAt = "" } = data;
       const dt = generatedAt ? new Date(generatedAt) : new Date();
       lastGeneratedAtIso = Number.isNaN(dt.getTime()) ? "" : dt.toISOString();
+      latestMetarUtcInfo = extractLatestMetarUtcInfo(metars, lastGeneratedAtIso);
 
       updateMajVisuals(lastGeneratedAtIso);
-      document.getElementById("last-metar-utc").textContent = `METAR ${extractLatestMetarUtc(metars)}`;
+      updateLastMetarVisuals(latestMetarUtcInfo);
       document.getElementById("source-info").textContent = isLive
         ? "LFPL sans METAR/TAF • Voisins live"
         : `Repli local${errorMsg ? ` (${errorMsg})` : ""}`;
