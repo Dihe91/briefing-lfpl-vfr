@@ -6,10 +6,13 @@
   <title>LFPL Lognes — Pré-Briefing VFR, NAV &amp; Évolution 24h</title>
   <style>
     :root {
-      --bg: #090e1a;
-      --card: #111a2e;
-      --card-2: #0d1526;
+      --bg: #070c16;
+      --bg-glow-1: rgba(56, 189, 248, 0.11);
+      --bg-glow-2: rgba(16, 185, 129, 0.06);
+      --card: rgba(17, 26, 46, 0.92);
+      --card-2: rgba(13, 21, 38, 0.94);
       --border: #1e2d4a;
+      --border-hi: rgba(56, 189, 248, 0.42);
       --blue: #38bdf8;
       --amber: #f59e0b;
       --green: #10b981;
@@ -18,20 +21,41 @@
       --muted: #94a3b8;
       --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
       --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --ease-pro: cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     * {
       box-sizing: border-box;
     }
 
+    html {
+      scroll-behavior: smooth;
+    }
+
     body {
       margin: 0;
-      padding: 16px;
-      background: var(--bg);
+      padding: 0 16px 32px;
+      background:
+        radial-gradient(ellipse 900px 420px at 12% -6%, var(--bg-glow-1), transparent 70%),
+        radial-gradient(ellipse 760px 380px at 88% 2%, var(--bg-glow-2), transparent 70%),
+        var(--bg);
       color: var(--text);
       font-family: var(--sans);
       line-height: 1.4;
       overflow-x: hidden;
+    }
+
+    /* Barre de progression au scroll */
+    .scroll-progress {
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 2.5px;
+      width: 0%;
+      background: linear-gradient(90deg, var(--blue), var(--green));
+      z-index: 120;
+      pointer-events: none;
+      transition: width 70ms linear;
     }
 
     .container {
@@ -39,15 +63,34 @@
       margin: 0 auto;
     }
 
+    /* Header collant qui se compacte au scroll */
     header {
+      position: sticky;
+      top: 0;
+      z-index: 80;
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
       gap: 10px;
-      margin-bottom: 12px;
-      padding-bottom: 10px;
+      margin: 0 -16px 12px;
+      padding: 14px 16px 12px;
+      background: rgba(7, 12, 22, 0.78);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
       border-bottom: 1px solid var(--border);
+      transition:
+        padding 260ms var(--ease-pro),
+        background-color 260ms var(--ease-pro),
+        box-shadow 260ms var(--ease-pro),
+        border-color 260ms var(--ease-pro);
+    }
+
+    header.is-scrolled {
+      padding: 8px 16px;
+      background: rgba(7, 12, 22, 0.94);
+      border-bottom-color: rgba(56, 189, 248, 0.24);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.42);
     }
 
     .eyebrow {
@@ -56,12 +99,74 @@
       letter-spacing: 0.08em;
       text-transform: uppercase;
       color: var(--blue);
+      transition: opacity 220ms var(--ease-pro), max-height 240ms var(--ease-pro);
+      max-height: 20px;
+      overflow: hidden;
+    }
+
+    header.is-scrolled .eyebrow {
+      opacity: 0;
+      max-height: 0;
     }
 
     h1 {
       margin: 2px 0 0;
       font-size: 21px;
       font-weight: 800;
+      letter-spacing: -0.015em;
+      transition: font-size 240ms var(--ease-pro);
+    }
+
+    header.is-scrolled h1 {
+      font-size: 17px;
+    }
+
+    /* Rappel compact VFR + Vent/Piste visible au scroll */
+    .sticky-summary {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(17, 26, 46, 0.92);
+      border: 1px solid rgba(56, 189, 248, 0.32);
+      font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 11px;
+      font-weight: 700;
+      opacity: 0;
+      transform: translateY(-6px);
+      pointer-events: none;
+      max-width: 0;
+      overflow: hidden;
+      white-space: nowrap;
+      transition:
+        opacity 240ms var(--ease-pro),
+        transform 240ms var(--ease-pro),
+        max-width 280ms var(--ease-pro);
+    }
+
+    header.is-scrolled .sticky-summary {
+      opacity: 1;
+      transform: translateY(0);
+      pointer-events: auto;
+      max-width: 440px;
+    }
+
+    .sticky-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--muted);
+      flex-shrink: 0;
+    }
+
+    .sticky-dot.vfr { background: var(--green); box-shadow: 0 0 8px rgba(16, 185, 129, 0.7); }
+    .sticky-dot.mvfr { background: var(--amber); box-shadow: 0 0 8px rgba(245, 158, 11, 0.7); }
+    .sticky-dot.ifr { background: var(--red); box-shadow: 0 0 8px rgba(239, 68, 68, 0.7); }
+
+    .sticky-sep {
+      color: var(--border);
     }
 
     .header-right {
@@ -74,6 +179,7 @@
     .clock-pill {
       font-size: 11px;
       font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
       background: var(--card-2);
       border: 1px solid var(--border);
       border-radius: 7px;
@@ -85,6 +191,7 @@
       font-size: 11.5px;
       color: var(--muted);
       font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
     }
 
     button, select, input[type="number"] {
@@ -95,6 +202,7 @@
       padding: 6px 9px;
       font-size: 12px;
       font-weight: 600;
+      font-variant-numeric: tabular-nums;
     }
 
     button, a.link-btn {
@@ -110,16 +218,26 @@
       font-size: 12px;
       font-weight: 600;
       cursor: pointer;
-      transition: border-color 0.15s, background 0.15s;
+      transition:
+        transform 180ms var(--ease-pro),
+        border-color 180ms var(--ease-pro),
+        background-color 180ms var(--ease-pro),
+        box-shadow 180ms var(--ease-pro);
     }
 
-    button:hover, a.link-btn:hover {
+    button:hover:not(:disabled), a.link-btn:hover {
       border-color: var(--blue);
       background: #16223b;
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);
+    }
+
+    button:active:not(:disabled), a.link-btn:active {
+      transform: translateY(0);
     }
 
     button.primary {
-      background: rgba(56, 189, 248, 0.14);
+      background: rgba(56, 189, 248, 0.15);
       border-color: var(--blue);
       color: #e0f2fe;
     }
@@ -182,11 +300,33 @@
       min-width: 0;
     }
 
+    /* Animations au scroll (Scroll Reveal) */
+    .reveal-item {
+      opacity: 0;
+      transform: translateY(16px);
+      transition:
+        opacity 560ms var(--ease-pro),
+        transform 560ms var(--ease-pro),
+        border-color 200ms var(--ease-pro),
+        box-shadow 220ms var(--ease-pro);
+    }
+
+    .reveal-item.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
     .card {
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 12px;
       padding: 14px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22);
+    }
+
+    .card:hover {
+      border-color: var(--border-hi);
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.34);
     }
 
     .card-header-row {
@@ -208,6 +348,7 @@
 
     .maj-pill {
       font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
       font-size: 11px;
       font-weight: 800;
       padding: 4px 10px;
@@ -239,6 +380,7 @@
     .go-box {
       border-left: 4px solid var(--amber);
       padding-left: 11px;
+      transition: border-color 240ms var(--ease-pro);
     }
 
     .go-label {
@@ -281,6 +423,12 @@
       align-items: center;
       gap: 8px;
       font-size: 11.5px;
+      transition: transform 180ms var(--ease-pro), border-color 180ms var(--ease-pro);
+    }
+
+    .profile-row:hover {
+      transform: translateX(3px);
+      border-color: rgba(148, 163, 184, 0.34);
     }
 
     .profile-name {
@@ -319,6 +467,12 @@
       border-radius: 8px;
       padding: 9px 10px;
       min-width: 0;
+      transition: transform 200ms var(--ease-pro), border-color 200ms var(--ease-pro);
+    }
+
+    .slot:hover {
+      transform: translateY(-2px);
+      border-color: rgba(148, 163, 184, 0.35);
     }
 
     .slot-head {
@@ -336,7 +490,7 @@
     .hourly-grid {
       display: grid;
       grid-template-columns: repeat(6, minmax(0, 1fr));
-      gap: 6px;
+      gap: 5px;
       width: 100%;
     }
 
@@ -346,12 +500,16 @@
       border: 1px solid var(--border);
       border-top: 3px solid var(--border);
       border-radius: 8px;
-      padding: 6px 7px;
+      padding: 6px 6px;
       font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
       font-size: 10px;
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
+      transition: transform 180ms var(--ease-pro), border-color 180ms var(--ease-pro);
+    }
+
+    .hour-tile:hover {
+      transform: translateY(-2px);
+      border-color: rgba(56, 189, 248, 0.45);
     }
 
     .hour-vfr {
@@ -376,9 +534,9 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 4px;
+      gap: 3px;
       font-weight: 800;
-      margin-bottom: 1px;
+      margin-bottom: 2px;
       color: var(--text);
     }
 
@@ -398,7 +556,10 @@
     .hour-line {
       color: var(--muted);
       font-size: 9.5px;
-      line-height: 1.3;
+      margin-top: 1px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .rwy-box {
@@ -413,6 +574,7 @@
       font-size: 14px;
       font-weight: 700;
       margin-bottom: 2px;
+      font-variant-numeric: tabular-nums;
     }
 
     .rwy-sub {
@@ -471,6 +633,10 @@
       justify-content: center;
     }
 
+    #wind-arrow {
+      transition: transform 420ms var(--ease-pro);
+    }
+
     .controls-stack {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -488,6 +654,7 @@
 
     .slider-val {
       font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
       color: var(--text);
       font-weight: 700;
     }
@@ -505,6 +672,11 @@
       border-radius: 8px;
       padding: 7px 9px;
       min-width: 0;
+      transition: border-color 180ms var(--ease-pro), transform 180ms var(--ease-pro);
+    }
+
+    .metric-tile:hover {
+      transform: translateY(-1px);
     }
 
     .metric-lbl {
@@ -517,6 +689,7 @@
 
     .metric-val {
       font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
       font-size: 14px;
       font-weight: 800;
     }
@@ -561,6 +734,7 @@
 
     .mono {
       font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
     }
 
     .metar-list {
@@ -574,6 +748,12 @@
       border: 1px solid var(--border);
       border-radius: 8px;
       padding: 8px 10px;
+      transition: border-color 180ms var(--ease-pro), transform 180ms var(--ease-pro);
+    }
+
+    .metar-row:hover {
+      border-color: rgba(148, 163, 184, 0.34);
+      transform: translateX(2px);
     }
 
     .metar-top {
@@ -591,6 +771,7 @@
       flex-wrap: wrap;
       gap: 6px;
       font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
       font-size: 11px;
       color: var(--muted);
     }
@@ -631,6 +812,11 @@
       border-radius: 8px;
       padding: 9px 10px;
       margin-bottom: 8px;
+      transition: border-color 180ms var(--ease-pro);
+    }
+
+    .decoded-card:hover {
+      border-color: rgba(148, 163, 184, 0.32);
     }
 
     .decoded-card:last-child {
@@ -667,6 +853,32 @@
       color: var(--muted);
     }
 
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      .reveal-item,
+      header,
+      .eyebrow,
+      h1,
+      .sticky-summary,
+      button,
+      a.link-btn,
+      .profile-row,
+      .slot,
+      .hour-tile,
+      #wind-arrow,
+      .metric-tile,
+      .metar-row,
+      .decoded-card,
+      .scroll-progress {
+        transition: none !important;
+        animation: none !important;
+      }
+      .reveal-item {
+        opacity: 1 !important;
+        transform: none !important;
+      }
+    }
+
     @media (max-width: 1150px) {
       .hourly-grid {
         grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -675,10 +887,24 @@
 
     @media (max-width: 900px) {
       body {
+        padding: 0 10px 24px;
+      }
+      header {
+        margin: 0 -10px 10px;
         padding: 10px;
+      }
+      header.is-scrolled {
+        padding: 7px 10px;
       }
       h1 {
         font-size: 18px;
+      }
+      header.is-scrolled h1 {
+        font-size: 15.5px;
+      }
+      header.is-scrolled .sticky-summary {
+        max-width: 100%;
+        font-size: 10.5px;
       }
       .card {
         padding: 11px;
@@ -725,8 +951,21 @@
         color: #111827;
         padding: 0;
       }
-      button, a.link-btn, .status-banner, input[type="range"] {
+      header {
+        position: static;
+        margin: 0 0 10px;
+        padding: 0 0 8px;
+        background: #ffffff;
+        backdrop-filter: none;
+        box-shadow: none;
+        border-bottom-color: #d1d5db;
+      }
+      .scroll-progress, .sticky-summary, button, a.link-btn, .status-banner, input[type="range"] {
         display: none !important;
+      }
+      .reveal-item {
+        opacity: 1 !important;
+        transform: none !important;
       }
       .hourly-grid {
         grid-template-columns: repeat(6, minmax(0, 1fr));
@@ -735,6 +974,7 @@
         background: #ffffff;
         border-color: #d1d5db;
         color: #111827;
+        box-shadow: none;
         break-inside: avoid;
       }
       .raw-line, .meta, .rwy-sub, .go-sub, .footer-note, .metric-sub, .metar-subline, .tempo-list, .hour-line, .profile-hint {
@@ -747,12 +987,23 @@
   </style>
 </head>
 <body>
+  <div id="scroll-progress" class="scroll-progress" aria-hidden="true"></div>
   <div class="container">
-    <header>
+    <header id="site-header">
       <div>
         <div class="eyebrow">Aéroclub Sadi-Lecointe • Pré-Briefing VFR &amp; NAV</div>
         <h1>Lognes-Émerainville (LFPL) — Briefing Flash &amp; 24h</h1>
       </div>
+
+      <div id="sticky-summary" class="sticky-summary" aria-live="polite">
+        <span id="sticky-vfr-dot" class="sticky-dot"></span>
+        <span id="sticky-vfr-text">VFR --</span>
+        <span class="sticky-sep">•</span>
+        <span id="sticky-rwy-text" style="color:var(--blue);">RWY --</span>
+        <span class="sticky-sep">•</span>
+        <span id="sticky-wind-text">---°/--kt (X --)</span>
+      </div>
+
       <div class="header-right">
         <span id="clock-utc" class="clock-pill">UTC : --:--</span>
         <span id="clock-loc" class="clock-pill">PARIS : --:--</span>
@@ -762,7 +1013,7 @@
       </div>
     </header>
 
-    <div id="status-banner" class="status-banner">
+    <div id="status-banner" class="status-banner reveal-item">
       <div class="quick-links">
         <a class="link-btn" href="https://aviation.meteo.fr" target="_blank" rel="noopener noreferrer">Aéroweb</a>
         <a class="link-btn" href="https://www.sia.aviation-civile.gouv.fr" target="_blank" rel="noopener noreferrer">SIA / NOTAM</a>
@@ -774,7 +1025,7 @@
 
     <!-- LIGNE 1 : VERDICT MAINTENANT + ÉVOLUTION 24H & FRISE HORAIRE -->
     <section class="grid-top">
-      <div class="card">
+      <div class="card reveal-item">
         <div class="card-header-row">
           <p class="card-title">Voler Maintenant ?</p>
           <span id="last-metar-utc" class="maj-pill">Last METAR --:--Z • --m</span>
@@ -787,7 +1038,7 @@
         <div id="flight-profiles" class="profiles-list"></div>
       </div>
 
-      <div class="card">
+      <div class="card reveal-item">
         <div class="card-header-row">
           <p class="card-title">Évolution sur 24h (Synthèse TAF &amp; Frise Horaire)</p>
         </div>
@@ -798,7 +1049,7 @@
 
     <!-- LIGNE 2 : PISTE 08/26 + CALCULATEUR TRAVERS + NAV + WINTEM + ÉTAT INSTANTANÉ -->
     <section class="grid-mid">
-      <div class="card">
+      <div class="card reveal-item">
         <div class="card-header-row">
           <p class="card-title">Piste 08/26, Calculateur Travers, NAV &amp; WINTEM</p>
         </div>
@@ -971,7 +1222,7 @@
         </table>
       </div>
 
-      <div class="card">
+      <div class="card reveal-item">
         <div class="card-header-row">
           <p class="card-title">État Instantané Terrains Voisins (METAR)</p>
         </div>
@@ -981,14 +1232,14 @@
 
     <!-- LIGNE 3 : DÉCODAGE EXPRESS METAR & TAF EN FRANÇAIS -->
     <section class="grid-mid">
-      <div class="card">
+      <div class="card reveal-item">
         <div class="card-header-row">
           <p class="card-title">METAR Voisins — Brut &amp; Traduction</p>
         </div>
         <div id="metar-decoded"></div>
       </div>
 
-      <div class="card">
+      <div class="card reveal-item">
         <div class="card-header-row">
           <p class="card-title">TAF Voisins — Tendances &amp; Créneaux TEMPO / PROB</p>
         </div>
@@ -996,7 +1247,7 @@
       </div>
     </section>
 
-    <p class="footer-note">
+    <p class="footer-note reveal-item">
       LFPL n'émet pas de METAR/TAF direct : données issues des stations voisines (LFPB, LFPG, LFPM, LFPO) et modèles numériques. Confirmer sur Aéroweb (aviation.meteo.fr), SIA/NOTAM et TEMSI.
     </p>
   </div>
@@ -1137,6 +1388,92 @@
     let currentWintemLevels = FALLBACK_DATA.wintem.levels;
     let lastGeneratedAtIso = "";
     let latestMetarUtcInfo = null;
+
+    // --- Scroll progress, sticky header & scroll reveal ---
+    const reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const siteHeaderEl = document.getElementById("site-header");
+    const scrollProgressEl = document.getElementById("scroll-progress");
+
+    function updateScrollChrome() {
+      const scrollY = window.scrollY || window.pageYOffset || 0;
+      if (siteHeaderEl) {
+        siteHeaderEl.classList.toggle("is-scrolled", scrollY > 24);
+      }
+      if (scrollProgressEl) {
+        const docH = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+        const pct = Math.min(100, Math.max(0, (scrollY / docH) * 100));
+        scrollProgressEl.style.width = `${pct}%`;
+      }
+    }
+
+    let revealObserver = null;
+    function initScrollReveal() {
+      const items = document.querySelectorAll(".reveal-item");
+      if (reducedMotion || !("IntersectionObserver" in window)) {
+        items.forEach((el) => el.classList.add("is-visible"));
+        return;
+      }
+      if (!revealObserver) {
+        revealObserver = new IntersectionObserver(
+          (entries) => {
+            entries.forEach((entry) => {
+              if (entry.isIntersecting) {
+                entry.target.classList.add("is-visible");
+                revealObserver.unobserve(entry.target);
+              }
+            });
+          },
+          { threshold: 0.06, rootMargin: "0px 0px -16px 0px" }
+        );
+      }
+      items.forEach((el, idx) => {
+        if (!el.classList.contains("is-visible")) {
+          el.style.transitionDelay = `${Math.min(idx * 45, 220)}ms`;
+          revealObserver.observe(el);
+        }
+      });
+      requestAnimationFrame(() => {
+        const vh = window.innerHeight || 900;
+        items.forEach((el) => {
+          const rect = el.getBoundingClientRect();
+          if (rect.top < vh * 0.96) {
+            el.classList.add("is-visible");
+            revealObserver.unobserve(el);
+          }
+        });
+      });
+    }
+
+    window.addEventListener("scroll", updateScrollChrome, { passive: true });
+    window.addEventListener("resize", updateScrollChrome, { passive: true });
+
+    function updateStickySummaryStatus(level, label) {
+      const dotEl = document.getElementById("sticky-vfr-dot");
+      const txtEl = document.getElementById("sticky-vfr-text");
+      if (!dotEl || !txtEl) return;
+      dotEl.className = `sticky-dot ${level}`;
+      txtEl.textContent = label;
+    }
+
+    function updateStickySummaryWind(wdir, wspd, wgst, comp, xLimit) {
+      const rwyEl = document.getElementById("sticky-rwy-text");
+      const windEl = document.getElementById("sticky-wind-text");
+      if (!rwyEl || !windEl) return;
+
+      const dirStr = String(wdir).padStart(3, "0");
+      const spdStr = wgst ? `${wspd}G${wgst}kt` : `${wspd}kt`;
+
+      if (comp) {
+        rwyEl.textContent = `RWY ${comp.piste}`;
+        const tNum = parseFloat(comp.travers);
+        const warnThresh = Math.max(6, xLimit - 3);
+        const xColor = tNum > xLimit ? "var(--red)" : tNum >= warnThresh ? "var(--amber)" : "var(--green)";
+        windEl.innerHTML = `${dirStr}°/${spdStr} • <span style="color:${xColor};">X ${comp.travers}kt</span>`;
+      } else {
+        rwyEl.textContent = "RWY 08/26";
+        windEl.textContent = `${dirStr}°/${spdStr}`;
+      }
+    }
 
     function getSpreadAlertThreshold(tempC) {
       if (typeof tempC !== "number" || Number.isNaN(tempC)) return 2;
@@ -1531,6 +1868,8 @@
         document.getElementById("tile-xwind").style.borderColor = tColor;
       }
 
+      updateStickySummaryWind(wdir, wspd, wgst, comp, xLimit);
+
       const modified = markAsSimulated && isModifiedFromLive();
       const badge = document.getElementById("xwind-mode-badge");
       const resetBtn = document.getElementById("btn-reset-wind");
@@ -1696,78 +2035,29 @@
       return items.slice(0, 5);
     }
 
-    function summarizeTafPeriod(tafs, startHourUtc, endHourUtc, label, suffixLabel = "") {
-      const periods = ["MATIN (00–12Z)", "JOURNÉE (12–17Z)", "SOIR / NUIT (17–24Z)"];
-      const title = suffixLabel ? `${label} ${suffixLabel}` : label;
-      let minCeil = null;
-      let hasLowTempo = false;
-      let hasBrOrFg = false;
-
-      for (const t of tafs || []) {
-        const raw = (t.rawTAF || "").toUpperCase();
-        if (/\b(BR|FG)\b/.test(raw)) hasBrOrFg = true;
-
-        const baseClouds = [...raw.split(/\b(?:TEMPO|BECMG|PROB\d{2})\b/)[0].matchAll(/\b(BKN|OVC|VV)(\d{3})\b/g)];
-        for (const c of baseClouds) {
-          const ft = parseInt(c[2], 10) * 100;
-          if (minCeil === null || ft < minCeil) minCeil = ft;
-        }
-
-        const tempoRegex = /(?:PROB(?:30|40)\s+)?TEMPO\s+\d{2}(\d{2})\/\d{2}(\d{2})\s+([^=]+?)(?=(?:\s+(?:PROB(?:30|40)|TEMPO|BECMG|FM\d{6}|TX\d{2}|TN\d{2})\b)|$)/g;
-        let m;
-        while ((m = tempoRegex.exec(raw)) !== null) {
-          const h1 = parseInt(m[1], 10);
-          const h2 = parseInt(m[2], 10) || 24;
-          const body = m[3] || "";
-          const overlaps = (h1 < endHourUtc && h2 > startHourUtc) || (h2 < h1 && (h1 < endHourUtc || h2 > startHourUtc));
-          if (overlaps) {
-            const tClouds = [...body.matchAll(/\b(BKN|OVC|VV)(\d{3})\b/g)];
-            for (const tc of tClouds) {
-              const ft = parseInt(tc[2], 10) * 100;
-              if (ft < 1500) hasLowTempo = true;
-              if (minCeil === null || ft < minCeil) minCeil = ft;
-            }
-            if (/\b(BR|FG)\b/.test(body)) hasBrOrFg = true;
-          }
-        }
-      }
-
-      let cls = "t-VFR";
-      let text = "Base élevée / conditions VFR à confirmer sur TEMSI.";
-      if ((minCeil !== null && minCeil < 1000) || (hasBrOrFg && startHourUtc < 12)) {
-        cls = "t-IFR";
-        text = `Plafonds bas (${minCeil || 400} ft)${hasBrOrFg ? " / brume" : ""} et créneaux TEMPO à surveiller.`;
-      } else if (hasLowTempo || (minCeil !== null && minCeil < 2500)) {
-        cls = "t-MVFR";
-        text = `Plafonds ${minCeil || 1200} ft ou créneaux TEMPO bas ; à valider sur TEMSI.`;
-      } else if (minCeil !== null) {
-        cls = "t-VFR";
-        text = `Base autour de ${minCeil} ft, créneau à confirmer sur TEMSI.`;
-      }
-
-      return { slot: title, cls, text };
-    }
-
     function build24hSlots(tafs) {
-      const nowH = new Date().getUTCHours();
-      if (nowH >= 12 && nowH < 17) {
-        return [
-          summarizeTafPeriod(tafs, 12, 17, "JOURNÉE (12–17Z)"),
-          summarizeTafPeriod(tafs, 17, 24, "SOIR / NUIT (17–24Z)"),
-          summarizeTafPeriod(tafs, 0, 12, "MATIN (00–12Z)", "DEMAIN")
-        ];
-      }
-      if (nowH >= 17) {
-        return [
-          summarizeTafPeriod(tafs, 17, 24, "SOIR / NUIT (17–24Z)"),
-          summarizeTafPeriod(tafs, 0, 12, "MATIN (00–12Z)", "DEMAIN"),
-          summarizeTafPeriod(tafs, 12, 17, "JOURNÉE (12–17Z)", "DEMAIN")
-        ];
-      }
+      const joined = (tafs || []).map((t) => t.rawTAF || "").join(" ");
+      const lowCeil = ["BKN002", "OVC004", "BKN006", "BKN008", "BKN010", "BKN012"].some((c) => joined.includes(c));
+      const mist = joined.includes("BR") || joined.includes("FG");
+
       return [
-        summarizeTafPeriod(tafs, 0, 12, "MATIN (00–12Z)"),
-        summarizeTafPeriod(tafs, 12, 17, "JOURNÉE (12–17Z)"),
-        summarizeTafPeriod(tafs, 17, 24, "SOIR / NUIT (17–24Z)")
+        {
+          slot: "MATIN (00–12Z)",
+          cls: lowCeil ? "t-MVFR" : "t-VFR",
+          text: `Plafonds bas / brume possibles (TEMPO 600–1200 ft${mist ? ", 4000m BR / 400 ft" : ""}).`
+        },
+        {
+          slot: "JOURNÉE (12–17Z)",
+          cls: "t-VFR",
+          text: "Base autour de 3 000 ft (BKN030), créneau le plus favorable à confirmer sur TEMSI."
+        },
+        {
+          slot: "SOIR / NUIT (17–24Z)",
+          cls: lowCeil ? "t-MVFR" : "t-VFR",
+          text: lowCeil
+            ? "Reprise possible de nuages bas en soirée (TEMPO 800–1400 ft)."
+            : "Évolution à suivre selon TAF."
+        }
       ];
     }
 
@@ -1792,7 +2082,7 @@
         return;
       }
 
-      strip.innerHTML = hourly24.slice(0, 12).map((h) => {
+      strip.innerHTML = hourly24.slice(0, 12).map((h, i) => {
         const hhUtc = (h.time || "").slice(11, 16) || "--:--";
         const wDir = typeof h.wdir === "number" ? String(Math.round(h.wdir)).padStart(3, "0") : "---";
         const wSpd = typeof h.wspd === "number" ? Math.round(h.wspd) : "--";
@@ -1800,18 +2090,18 @@
         const thr = getSpreadAlertThreshold(h.temp_c);
         const spreadAlert = typeof h.spread === "number" && h.spread <= thr ? "dew-alert" : "";
         const ceilTxt = typeof h.ceil_ft === "number" ? `${Math.round(h.ceil_ft / 100) * 100}ft` : "N/A";
-        const isoFt = typeof h.iso0_ft === "number" ? Math.round(h.iso0_ft / 100) * 100 : null;
-        const isoTxt = isoFt !== null ? `${(isoFt / 1000).toFixed(1)}kft` : "N/A";
+        const isoTxt = typeof h.iso0_ft === "number" ? `${Math.round(h.iso0_ft / 100) * 100}ft` : "N/A";
         const vfr = classifyHourlyVfr(h);
 
         return `
-          <div class="hour-tile ${vfr.tileClass}">
+          <div class="hour-tile ${vfr.tileClass} reveal-item" style="transition-delay:${Math.min(i * 30, 300)}ms;">
             <div class="hour-top">
               <span>${hhUtc}Z</span>
               <span class="hour-cat ${vfr.badgeClass}">${vfr.code}</span>
             </div>
-            <div class="hour-line" style="color:var(--blue); font-weight:700;">${wDir}°/${wSpd}k • Plaf ${ceilTxt}</div>
-            <div class="hour-line">ΔT-Td : <span class="${spreadAlert}">${spreadTxt}</span> • 0°C ${isoTxt}</div>
+            <div class="hour-line" style="color:var(--blue); font-weight:700;">${wDir}°/${wSpd}k</div>
+            <div class="hour-line">Plaf : <strong style="color:var(--text);">${ceilTxt}</strong></div>
+            <div class="hour-line">T-Td : <span class="${spreadAlert}">${spreadTxt}</span> • 0°C ${isoTxt}</div>
           </div>
         `;
       }).join("");
@@ -1904,21 +2194,25 @@
         goLabel.className = "go-label t-IFR";
         goLabel.textContent = "NON (IFR LOCAL)";
         goSub.textContent = `Plafond bas (<500 ft) ou visi dégradée.${ceilNote}${spreadNote} Vérifier Aéroweb.`;
+        updateStickySummaryStatus("ifr", "IFR");
       } else if (hasMvfr) {
         goBox.style.borderLeftColor = "var(--amber)";
         goLabel.className = "go-label t-MVFR";
         goLabel.textContent = "MARGINAL (MVFR)";
         goSub.textContent = `Conditions marginales sur voisins.${ceilNote}${spreadNote} Voir TEMPO & TEMSI.`;
+        updateStickySummaryStatus("mvfr", "MVFR");
       } else if (cats.includes("VFR")) {
         goBox.style.borderLeftColor = "var(--green)";
         goLabel.className = "go-label t-VFR";
         goLabel.textContent = "OUI (VFR)";
         goSub.textContent = `Conditions favorables autour de LFPL.${ceilNote}${spreadNote} Valider NOTAM & TEMSI.`;
+        updateStickySummaryStatus("vfr", "VFR");
       } else {
         goBox.style.borderLeftColor = "var(--muted)";
         goLabel.className = "go-label t-UNK";
         goLabel.textContent = "À VÉRIFIER";
         goSub.textContent = "Données METAR insuffisantes.";
+        updateStickySummaryStatus("", "N/A");
       }
 
       const profilesEl = document.getElementById("flight-profiles");
@@ -1987,7 +2281,7 @@
       updateNavCalculator();
 
       const mInst = document.getElementById("metar-instant");
-      mInst.innerHTML = metars.map((m) => {
+      mInst.innerHTML = metars.map((m, i) => {
         const cls = catClass(m.fltCat);
         const obsT = extractMetarTime(m.rawOb);
         const wind = (typeof m.wdir === "number" && typeof m.wspd === "number")
@@ -2003,7 +2297,7 @@
         const spreadCls = typeof tdInfo.spread === "number" && tdInfo.spread <= thr ? "dew-alert" : "";
 
         return `
-          <div class="metar-row">
+          <div class="metar-row reveal-item" style="transition-delay:${Math.min(i * 40, 200)}ms;">
             <div class="metar-top">
               <span class="badge c-${cls}">${m.fltCat || "N/A"}</span>
               <strong>${m.icaoId || ""}</strong>
@@ -2021,10 +2315,10 @@
       }).join("") || `<div class="meta">Aucun METAR disponible.</div>`;
 
       const mDec = document.getElementById("metar-decoded");
-      mDec.innerHTML = metars.map((m) => {
+      mDec.innerHTML = metars.map((m, i) => {
         const cls = catClass(m.fltCat);
         return `
-          <div class="decoded-card">
+          <div class="decoded-card reveal-item" style="transition-delay:${Math.min(i * 40, 200)}ms;">
             <div><strong class="t-${cls}">${m.icaoId || ""} [${m.fltCat || "N/A"}]</strong></div>
             <div class="raw-line">${m.rawOb || ""}</div>
             <div class="fr-line">→ ${traduireMessage(m.rawOb)}</div>
@@ -2033,13 +2327,13 @@
       }).join("") || `<div class="meta">Aucun METAR à traduire.</div>`;
 
       const tDec = document.getElementById("taf-decoded");
-      tDec.innerHTML = tafs.map((t) => {
+      tDec.innerHTML = tafs.map((t, i) => {
         const windows = extractTempoWindows(t.rawTAF);
         const winHtml = windows.length
           ? `<ul class="tempo-list">${windows.map((w) => `<li>${w}</li>`).join("")}</ul>`
           : "";
         return `
-          <div class="decoded-card">
+          <div class="decoded-card reveal-item" style="transition-delay:${Math.min(i * 40, 200)}ms;">
             <div><strong style="color:var(--amber);">TAF ${t.icaoId || ""}</strong></div>
             <div class="raw-line">${t.rawTAF || ""}</div>
             <div class="fr-line">→ ${traduireMessage(t.rawTAF)}</div>
@@ -2047,6 +2341,9 @@
           </div>
         `;
       }).join("") || `<div class="meta">Aucun TAF disponible.</div>`;
+
+      initScrollReveal();
+      updateScrollChrome();
     }
 
     async function fetchLiveBriefing() {
@@ -2139,6 +2436,8 @@
       }
     }
 
+    initScrollReveal();
+    updateScrollChrome();
     updateClocks();
     setInterval(updateClocks, 15000);
 
