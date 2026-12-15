@@ -1743,6 +1743,42 @@
       return 2;
     }
 
+    function isTrendDowngradeChunk(chunk = "") {
+      const upper = (chunk || "").toUpperCase().trim();
+      if (!upper) return false;
+      if (upper.includes("CAVOK") || /\b9999\b/.test(upper)) {
+        const hasLowLayer = [...upper.matchAll(/\b(BKN|OVC|VV)(\d{3}|\/\/\/)\b/g)].some((m) => {
+          if (m[2] === "///") return true;
+          return parseInt(m[2], 10) * 100 < 2500;
+        });
+        const hasBadWx = /\b(TS|CB|SQ|FC|GR|GS|FG|BR|RA|DZ|SN|SH\w*|FZ\w*)\b/.test(upper);
+        return hasLowLayer || hasBadWx;
+      }
+
+      const hasLowCeiling = [...upper.matchAll(/\b(BKN|OVC|VV)(\d{3}|\/\/\/)\b/g)].some((m) => {
+        if (m[2] === "///") return true;
+        return parseInt(m[2], 10) * 100 < 2500;
+      });
+
+      const cleaned = upper.replace(/\b\d{4}\/\d{4}\b/g, " ").replace(/\b\d{6}\b/g, " ");
+      const mVis = cleaned.match(/\b(\d{4})\b/);
+      const hasLowVis = mVis ? parseInt(mVis[1], 10) < 8000 : false;
+
+      const hasBadPhen = /\b(TS|CB|SQ|FC|GR|GS|FG|BR|RA|DZ|SN|SH\w*|FZ\w*)\b/.test(cleaned);
+
+      return hasLowCeiling || hasLowVis || hasBadPhen;
+    }
+
+    function metarHasDowngradeTrend(rawOb = "") {
+      const upper = (rawOb || "").toUpperCase();
+      const parts = upper.split(/\b(TEMPO|BECMG)\b/);
+      for (let i = 1; i < parts.length; i += 2) {
+        const body = parts[i + 1] || "";
+        if (isTrendDowngradeChunk(body)) return true;
+      }
+      return false;
+    }
+
     function formatAgeBadge(isoStr, prefixLabel, agingMin = 30, staleMin = 60) {
       const dt = isoStr ? new Date(isoStr) : null;
       if (!dt || Number.isNaN(dt.getTime())) {
@@ -2028,7 +2064,7 @@
         vigilanceReasons.push("BR / précipitations");
       }
       if (hasTrendDowngrade) {
-        vigilanceReasons.push("évolution TEMPO/BECMG");
+        vigilanceReasons.push("dégradation TEMPO/BECMG");
       }
       if (typeof worstSpread === "number" && worstSpread <= 1.5) {
         vigilanceReasons.push(`écart T-Td ${worstSpread.toFixed(1)}°C`);
@@ -2908,7 +2944,7 @@
         if (/\b(BR|HZ|RA|DZ|SH\w*)\b/.test(rawUpper)) {
           hasAnyBrOrPrecip = true;
         }
-        if (/\b(TEMPO|BECMG)\b/.test(rawUpper)) {
+        if (metarHasDowngradeTrend(rawUpper)) {
           hasAnyTrendDowngrade = true;
         }
         if (typeof visM === "number") {
@@ -3486,7 +3522,6 @@
           if (elRwy08) elRwy08.classList.toggle("is-inactive", !is08);
           if (elRwy26) elRwy26.classList.toggle("is-inactive", !is26);
 
-          // Plafond mappé de 200 ft à 5000+ ft -> y entre 0.28 et 1.16
           const clampedFt = ceilingFt === null ? 5000 : Math.max(200, Math.min(5000, ceilingFt));
           const ratio = (clampedFt - 200) / 4800;
           targetCeilY = 0.28 + ratio * 0.88;
@@ -3498,7 +3533,6 @@
 
           ceilingPlane.material.color.setHex(targetCeilColor);
           ceilingRing.material.color.setHex(targetCeilColor);
-          // Opacité légère quand le plafond est haut pour voir la piste dessous
           ceilingPlane.material.opacity = 0.22 - ratio * 0.06;
         },
         setScrollProgress(p) {
