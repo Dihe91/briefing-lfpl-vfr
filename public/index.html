@@ -2872,7 +2872,7 @@
     fetchLiveBriefing();
   </script>
 
-  <!-- Scène 3D LFPL recentrée avec repli automatique en 2D si WebGL indisponible -->
+  <!-- Scène 3D LFPL recentrée avec vue rasante / contre-plongée légère -->
   <script type="module">
     import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js";
 
@@ -2901,7 +2901,7 @@
 
       const scene = new THREE.Scene();
       const camera = new THREE.PerspectiveCamera(36, 2, 0.1, 100);
-      const lookTarget = new THREE.Vector3(0, 0.45, 0);
+      const lookTarget = new THREE.Vector3(0, 0.65, 0);
 
       scene.add(new THREE.AmbientLight(0xdbeafe, 0.95));
       const dirLight = new THREE.DirectionalLight(0x38bdf8, 1.25);
@@ -2916,10 +2916,10 @@
 
       // Socle circulaire LFPL centré en (0, 0, 0)
       const plateMesh = new THREE.Mesh(
-        new THREE.CylinderGeometry(2.05, 2.18, 0.12, 48),
+        new THREE.CylinderGeometry(2.05, 2.18, 0.14, 48),
         new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.35, roughness: 0.65 })
       );
-      plateMesh.position.y = -0.06;
+      plateMesh.position.y = -0.07;
       worldGroup.add(plateMesh);
 
       const ringMesh = new THREE.Mesh(
@@ -3061,12 +3061,12 @@
         ceilingPlane.position.y = THREE.MathUtils.lerp(ceilingPlane.position.y, targetCeilY, 0.12);
         ceilingRing.position.y = ceilingPlane.position.y + 0.005;
 
-        // Légère variation d'angle tout en gardant le modèle bien centré
-        const camAngle = -0.22 + scrollFactor * 0.28;
-        const dist = 7.8;
+        // Vue plus rasante / contre-plongée légère pour mieux lire la hauteur du plafond
+        const camAngle = -0.32 + scrollFactor * 0.35;
+        const dist = 7.2;
         camera.position.x = Math.sin(camAngle) * dist;
         camera.position.z = Math.cos(camAngle) * dist;
-        camera.position.y = 4.5 - scrollFactor * 0.45;
+        camera.position.y = 2.05 - scrollFactor * 0.45;
         camera.lookAt(lookTarget);
 
         renderer.render(scene, camera);
