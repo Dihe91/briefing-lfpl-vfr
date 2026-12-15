@@ -697,57 +697,6 @@
       text-overflow: ellipsis;
     }
 
-    .rules-grid-card {
-      margin-bottom: 14px;
-    }
-
-    .rules-table-wrap {
-      overflow-x: auto;
-    }
-
-    .rules-table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 11.5px;
-    }
-
-    .rules-table th,
-    .rules-table td {
-      padding: 7px 8px;
-      border-bottom: 1px solid var(--border);
-      text-align: left;
-      vertical-align: top;
-    }
-
-    .rules-table th {
-      color: var(--muted);
-      font-size: 10px;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-      font-weight: 700;
-      background: rgba(13, 21, 38, 0.65);
-    }
-
-    .rules-notes {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 8px;
-      margin-top: 10px;
-    }
-
-    .rule-note-box {
-      background: var(--card-2);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 8px 10px;
-      font-size: 11px;
-      color: var(--muted);
-    }
-
-    .rule-note-box strong {
-      color: var(--text);
-    }
-
     .rwy-box {
       background: var(--card-2);
       border: 1px solid var(--border);
@@ -1098,8 +1047,7 @@
         padding: 11px;
       }
       .grid-top,
-      .grid-mid,
-      .rules-notes {
+      .grid-mid {
         grid-template-columns: 1fr;
         gap: 10px;
         margin-bottom: 10px;
@@ -1173,17 +1121,17 @@
       .hourly-grid {
         grid-template-columns: repeat(6, minmax(0, 1fr));
       }
-      .card, .slot, .hour-tile, .rwy-box, .xwind-panel, .nav-panel, .metric-tile, .metar-row, .decoded-card, .profile-row, .icing-alert-banner, .maj-pill, .scene3d-panel, .hud-tag, .ceiling-scale, .rule-note-box {
+      .card, .slot, .hour-tile, .rwy-box, .xwind-panel, .nav-panel, .metric-tile, .metar-row, .decoded-card, .profile-row, .icing-alert-banner, .maj-pill, .scene3d-panel, .hud-tag, .ceiling-scale {
         background: #ffffff;
         border-color: #d1d5db;
         color: #111827;
         box-shadow: none;
         break-inside: avoid;
       }
-      .raw-line, .meta, .rwy-sub, .go-sub, .footer-note, .metric-sub, .metar-subline, .tempo-list, .hour-line, .profile-hint, .rule-note-box {
+      .raw-line, .meta, .rwy-sub, .go-sub, .footer-note, .metric-sub, .metar-subline, .tempo-list, .hour-line, .profile-hint {
         color: #4b5563;
       }
-      .fr-line, .slot-body, .rwy-main, .hour-top, .profile-name, .rule-note-box strong {
+      .fr-line, .slot-body, .rwy-main, .hour-top, .profile-name {
         color: #111827;
       }
     }
@@ -1250,57 +1198,6 @@
       </div>
     </section>
 
-    <section class="card rules-grid-card reveal-item">
-      <div class="card-header-row">
-        <p class="card-title">Grille de Classification VFR / CAVOK (Plafond &amp; Visibilité)</p>
-        <span class="meta">Repère site • CAVOK &gt; 5 000 ft • Bloc VFR 1 200–5 000 ft</span>
-      </div>
-      <div class="rules-table-wrap">
-        <table class="rules-table">
-          <thead>
-            <tr>
-              <th>Statut</th>
-              <th>Plafond / Couche</th>
-              <th>Visibilité</th>
-              <th>Paramètres croisés</th>
-              <th>Lecture opérationnelle</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td><span class="badge c-CAVOK">CAVOK</span></td>
-              <td class="mono">Aucun nuage &lt; 5 000 ft</td>
-              <td class="mono">≥ 10 km (9999 / CAVOK)</td>
-              <td>Pas de CB / TS / phénomène significatif</td>
-              <td>Conditions très favorables : visibilité et hauteur nuageuse confortables.</td>
-            </tr>
-            <tr>
-              <td><span class="badge c-VFR">VFR</span></td>
-              <td class="mono">1 200 à 5 000 ft (ou &gt; 5 000 ft hors CAVOK)</td>
-              <td class="mono">≥ 5 km</td>
-              <td>Pas de CB / TS / FG bloquant • Marges VMC &amp; espace vérifiés</td>
-              <td>Bloc VFR unique : vol VFR possible ; badge <strong>Vigilance</strong> si plafond 1 200–2 000 ft, visu &lt; 8 km, BR/RA ou TEMPO/BECMG à la baisse.</td>
-            </tr>
-            <tr>
-              <td><span class="badge c-IFR">HORS VFR / IMC</span></td>
-              <td class="mono">&lt; 1 200 ft (ou &lt; 1 500 ft ASFC VFR nuit)</td>
-              <td class="mono">&lt; 5 km</td>
-              <td>TS, CB, FG bloquant, rafales ou tendance sévère</td>
-              <td>Conditions non favorables / hors cadre VFR standard : report, adaptation ou dégagement.</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-      <div class="rules-notes">
-        <div class="rule-note-box">
-          <strong>Priorité d'évaluation :</strong> (1) Hors VFR / IMC si plafond &lt; 1 200 ft, visibilité &lt; 5 km ou phénomène dangereux ; (2) <strong>CAVOK</strong> uniquement si visibilité ≥ 10 km, aucun nuage &lt; 5 000 ft et aucun CB/phénomène ; (3) <strong>VFR</strong> dans les autres cas (avec vigilance si couche 1 200–2 000 ft, visibilité &lt; 8 km, BR/précipitations ou évolution TAF).
-        </div>
-        <div class="rule-note-box">
-          <strong>Préparation du vol (SERA.2010.b / Guide Météo-France) :</strong> un METAR ponctuel ne suffit pas pour un trajet. Croiser METAR/SPECI, TAF (TEMPO/BECMG/PROB), TEMSI, WINTEM, NOTAM/AIP et dégagements sous la responsabilité du commandant de bord.
-        </div>
-      </div>
-    </section>
-
     <section class="grid-mid">
       <div class="card reveal-item">
         <div class="card-header-row">
@@ -1338,11 +1235,11 @@
             <div class="scene3d-hud-bottom">
               <span id="hud-3d-engine" class="hud-tag" style="color:var(--muted);">3D LFPL • Centré</span>
               <div class="ceiling-scale">
-                <span id="ref-tdp">1200ft VFR</span>
+                <span id="ref-tdp">1200ft TDP</span>
                 <span>•</span>
                 <span id="ref-loc">2500ft LOC</span>
                 <span>•</span>
-                <span id="ref-nav">5000ft CAVOK</span>
+                <span id="ref-nav">5000ft NAV</span>
               </div>
             </div>
           </div>
@@ -1554,7 +1451,7 @@
     </section>
 
     <p class="footer-note reveal-item">
-      Indicatif d'aide à la lecture VFR/CAVOK (CAVOK &gt; 5 000 ft et visi ≥ 10 km sans CB ; bloc VFR unique 1 200–5 000 ft avec visibilité/phénomènes/tendance croisés). Ne remplace ni la réglementation SERA / UE 2017/373 ni la préparation complète (Aéroweb, SIA/NOTAM, TEMSI, WINTEM, SIGMET) sous la responsabilité du commandant de bord.
+      Outil d'aide au pré-briefing (pas un dossier météo officiel DGAC/Météo-France). Vérifier impérativement Aéroweb, SIA/NOTAM, cartes TEMSI/WINTEM et dégagements avant tout vol.
     </p>
   </div>
 
@@ -2139,7 +2036,7 @@
       if (hasLifr || (ceil !== null && ceil < 1200) || (visKm !== null && visKm < 5)) {
         tdp = { status: "HORS VFR", cls: "p-no", hint: "Sous 1 200 ft ou visi < 5 km" };
       } else if ((ceil !== null && ceil <= 2000) || (visKm !== null && visKm < 8)) {
-        tdp = { status: "VFR • VIGILANCE", cls: "p-marg", hint: "Tranche basse / marge à surveiller" };
+        tdp = { status: "VFR • VIGILANCE", cls: "p-marg", hint: "Tranche 1 200–2 000 ft ou visu à surveiller" };
       } else if (ceil === null) {
         tdp = { status: "CAVOK", cls: "p-cavok", hint: "Pas de couche < 5 000 ft" };
       }
@@ -2604,6 +2501,75 @@
       };
     }
 
+    function evaluateVfrCavokRule({
+      ceilFt = null,
+      visMeters = null,
+      hasDangerWx = false,
+      hasBrOrPrecip = false,
+      hasTrendDowngrade = false,
+      spread = null
+    }) {
+      const visKm = typeof visMeters === "number" ? visMeters / 1000 : null;
+      const isBelow1200 = typeof ceilFt === "number" && ceilFt < 1200;
+      const isVisBelow5km = visKm !== null && visKm < 5;
+
+      if (hasDangerWx || isBelow1200 || isVisBelow5km) {
+        const reasons = [];
+        if (hasDangerWx) reasons.push("phénomène dangereux");
+        if (isBelow1200) reasons.push(`plafond ${ceilFt} ft < 1 200 ft`);
+        if (isVisBelow5km) reasons.push(`visibilité ${visKm.toFixed(1)} km < 5 km`);
+        return {
+          status: "HORS VFR",
+          badge: "IFR",
+          level: "ifr",
+          vigilance: false,
+          reasons
+        };
+      }
+
+      const isCavok =
+        (ceilFt === null || ceilFt > 5000) &&
+        (visMeters === null || visMeters >= 10000) &&
+        !hasDangerWx &&
+        !hasBrOrPrecip &&
+        !hasTrendDowngrade;
+
+      if (isCavok) {
+        return {
+          status: "CAVOK",
+          badge: "CAVOK",
+          level: "cavok",
+          vigilance: false,
+          reasons: ["plafond > 5 000 ft, visi ≥ 10 km, pas de CB"]
+        };
+      }
+
+      const vigilanceReasons = [];
+      if (typeof ceilFt === "number" && ceilFt >= 1200 && ceilFt <= 2000) {
+        vigilanceReasons.push(`plafond ${ceilFt} ft (1 200–2 000 ft)`);
+      }
+      if (visKm !== null && visKm < 8) {
+        vigilanceReasons.push(`visibilité ${visKm.toFixed(1)} km (< 8 km)`);
+      }
+      if (hasBrOrPrecip) {
+        vigilanceReasons.push("BR / précipitations");
+      }
+      if (hasTrendDowngrade) {
+        vigilanceReasons.push("évolution TEMPO/BECMG");
+      }
+      if (typeof spread === "number" && spread <= 1.5) {
+        vigilanceReasons.push(`ΔT-Td ${spread.toFixed(1)}°C`);
+      }
+
+      return {
+        status: vigilanceReasons.length ? "VFR • VIGILANCE" : "VFR",
+        badge: "VFR",
+        level: vigilanceReasons.length ? "mvfr" : "vfr",
+        vigilance: vigilanceReasons.length > 0,
+        reasons: vigilanceReasons.length ? vigilanceReasons : ["tranche 1 200–5 000 ft ou hors critères CAVOK"]
+      };
+    }
+
     function classifyTafPoint(p) {
       const rule = evaluateVfrCavokRule({
         ceilFt: p.ceil_ft,
@@ -2971,6 +2937,48 @@
       }).join("");
     }
 
+    function evaluateFlightProfiles(lowestCeilingFt, lowestCover, cats, minVisMeters = null) {
+      const ceil = typeof lowestCeilingFt === "number" ? lowestCeilingFt : null;
+      const hasLifr = cats.includes("LIFR") || cats.includes("IFR");
+      const visKm = typeof minVisMeters === "number" ? minVisMeters / 1000 : null;
+
+      let tdp = { status: "OK", cls: "p-ok", hint: "Marge sous plafond" };
+      if (hasLifr || (ceil !== null && ceil < 1200) || (visKm !== null && visKm < 5)) {
+        tdp = { status: "HORS VFR", cls: "p-no", hint: "Sous 1 200 ft ou visi < 5 km" };
+      } else if ((ceil !== null && ceil <= 2000) || (visKm !== null && visKm < 8)) {
+        tdp = { status: "VFR • VIGILANCE", cls: "p-marg", hint: "Tranche 1 200–2 000 ft ou visu à surveiller" };
+      } else if (ceil === null) {
+        tdp = { status: "CAVOK", cls: "p-cavok", hint: "Pas de couche < 5 000 ft" };
+      }
+
+      let local = { status: "OK", cls: "p-ok", hint: "Bloc VFR 1 200–5 000 ft" };
+      if (hasLifr || (ceil !== null && ceil < 1200) || (visKm !== null && visKm < 5)) {
+        local = { status: "HORS VFR", cls: "p-no", hint: "Sous 1 200 ft ou visi < 5 km" };
+      } else if ((ceil !== null && ceil <= 2000) || (visKm !== null && visKm < 8)) {
+        local = { status: "VFR • VIGILANCE", cls: "p-marg", hint: `Couche ${ceil} ft / visu à surveiller` };
+      } else if (ceil === null) {
+        local = { status: "CAVOK", cls: "p-cavok", hint: "Pas de couche < 5 000 ft" };
+      }
+
+      let nav = { status: "OK", cls: "p-ok", hint: "Bloc VFR / montée à vérifier" };
+      if (hasLifr || (ceil !== null && ceil < 1200) || (visKm !== null && visKm < 5)) {
+        nav = { status: "HORS VFR", cls: "p-no", hint: "Plafond < 1 200 ft ou visi < 5 km" };
+      } else if (ceil !== null && ceil <= 5000) {
+        const isOvercast = lowestCover === "OVC" || lowestCover === "VV";
+        nav = isOvercast
+          ? { status: "VFR • OVC", cls: "p-marg", hint: `Couvert ${ceil} ft (≤ 5 000 ft)` }
+          : { status: "VFR • COUCHE", cls: "p-marg", hint: `Couche ${ceil} ft (1 200–5 000 ft)` };
+      } else if (ceil === null && (visKm === null || visKm >= 10)) {
+        nav = { status: "CAVOK", cls: "p-cavok", hint: "Visi ≥ 10 km, pas de nuage < 5 000 ft" };
+      }
+
+      return [
+        { name: "TDP (1 200 ft)", ...tdp },
+        { name: "Local (2 000–2 500 ft)", ...local },
+        { name: "Nav (> 5 000 ft)", ...nav }
+      ];
+    }
+
     function renderDashboard(data, isLive, errorMsg = "") {
       const { metars = [], tafs = [], wintem = null, generatedAt = "" } = data;
       const dt = generatedAt ? new Date(generatedAt) : new Date();
@@ -3050,9 +3058,9 @@
         : "";
 
       const spreadNote = worstSpreadStation ? ` Pire : ${worstLabel}.` : "";
-      const ceilNote = lowestCeilingFt !== null ? ` Min plafond : ${lowestCeilingFt} ft.` : " Plafond > 5 000 ft.";
+      const ceilNote = lowestCeilingFt !== null ? ` Plafond min : ${lowestCeilingFt} ft.` : " Couche > 5 000 ft.";
       const visNote = typeof minVisMeters === "number"
-        ? ` Min visi : ${minVisMeters >= 9999 ? "≥ 10 km" : `${(minVisMeters / 1000).toFixed(1)} km`}.`
+        ? ` Visi min : ${minVisMeters >= 9999 ? "≥ 10 km" : `${(minVisMeters / 1000).toFixed(1)} km`}.`
         : "";
 
       if (worstSpreadStation) {
@@ -3090,19 +3098,19 @@
         goBox.style.borderLeftColor = "var(--cyan)";
         goLabel.className = "go-label t-CAVOK";
         goLabel.textContent = "CAVOK";
-        goSub.textContent = `Visibilité ≥ 10 km, pas de nuage < 5 000 ft, pas de CB.${spreadNote} Valider NOTAM & TEMSI.`;
+        goSub.textContent = `Visi ≥ 10 km, pas de nuage < 5 000 ft, pas de CB.${spreadNote} Valider NOTAM & TEMSI.`;
         updateStickySummaryStatus("cavok", "CAVOK");
       } else if (globalRule.vigilance) {
         goBox.style.borderLeftColor = "var(--amber)";
         goLabel.className = "go-label t-MVFR";
         goLabel.textContent = "VFR • VIGILANCE";
-        goSub.textContent = `Bloc VFR actif (${globalRule.reasons.join(" • ")}).${ceilNote}${visNote}${spreadNote}`;
+        goSub.textContent = `Bloc VFR (1 200–5 000 ft) avec vigilance (${globalRule.reasons.join(" • ")}).${ceilNote}${visNote}${spreadNote}`;
         updateStickySummaryStatus("mvfr", "VFR VIG");
       } else {
         goBox.style.borderLeftColor = "var(--green)";
         goLabel.className = "go-label t-VFR";
         goLabel.textContent = "VFR";
-        goSub.textContent = `Conditions VFR favorables autour de LFPL.${ceilNote}${visNote}${spreadNote} Valider NOTAM & TEMSI.`;
+        goSub.textContent = `Bloc VFR favorable (1 200–5 000 ft ou hors CAVOK).${ceilNote}${visNote}${spreadNote} Valider NOTAM & TEMSI.`;
         updateStickySummaryStatus("vfr", "VFR");
       }
 
