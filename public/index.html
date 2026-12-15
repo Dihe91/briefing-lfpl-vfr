@@ -314,18 +314,25 @@
 
     .scene3d-viewport {
       position: relative;
-      height: 228px;
+      height: 248px;
       border-radius: 8px;
       border: 1px solid var(--border);
       background:
-        radial-gradient(circle at 50% 25%, rgba(56, 189, 248, 0.12), transparent 65%),
+        radial-gradient(circle at 50% 45%, rgba(56, 189, 248, 0.14), transparent 68%),
         linear-gradient(180deg, #070d19 0%, #0b1324 100%);
       overflow: hidden;
     }
 
     #three-canvas-host {
+      position: relative;
       width: 100%;
       height: 100%;
+      display: block;
+    }
+
+    #three-canvas-host canvas {
+      width: 100% !important;
+      height: 100% !important;
       display: block;
     }
 
@@ -349,7 +356,7 @@
       font-weight: 700;
       padding: 3px 7px;
       border-radius: 6px;
-      background: rgba(7, 12, 22, 0.78);
+      background: rgba(7, 12, 22, 0.82);
       border: 1px solid rgba(148, 163, 184, 0.24);
       color: var(--text);
       backdrop-filter: blur(6px);
@@ -376,7 +383,7 @@
       font-family: var(--mono);
       font-size: 9.5px;
       color: var(--muted);
-      background: rgba(7, 12, 22, 0.78);
+      background: rgba(7, 12, 22, 0.82);
       border: 1px solid rgba(148, 163, 184, 0.2);
       border-radius: 6px;
       padding: 3px 7px;
@@ -412,7 +419,13 @@
       margin-top: 8px;
     }
 
-    /* Animations au scroll */
+    .scene3d-legend {
+      margin-top: 7px;
+      font-size: 10.5px;
+      color: var(--muted);
+      line-height: 1.35;
+    }
+
     .reveal-item {
       opacity: 0;
       transform: translateY(16px);
@@ -1028,7 +1041,7 @@
         margin-bottom: 10px;
       }
       .scene3d-viewport {
-        height: 200px;
+        height: 220px;
       }
       .timeline {
         grid-template-columns: 1fr;
@@ -1075,7 +1088,7 @@
         box-shadow: none;
         border-bottom-color: #d1d5db;
       }
-      .scroll-progress, .sticky-summary, button, a.link-btn, .status-banner, input[type="range"], .scene3d-controls {
+      .scroll-progress, .sticky-summary, button, a.link-btn, .status-banner, input[type="range"], .scene3d-controls, .scene3d-legend {
         display: none !important;
       }
       .scene3d-viewport {
@@ -1184,7 +1197,7 @@
         <div class="scene3d-panel">
           <div id="scene3d-viewport" class="scene3d-viewport">
             <div class="scene3d-hud-top">
-              <span id="hud-3d-wind" class="hud-tag">VENT ---°/--kt</span>
+              <span id="hud-3d-wind" class="hud-tag">VENT ---°/--kt • QFU --</span>
               <span id="hud-3d-ceil" class="hud-tag" style="color:var(--blue);">PLAFOND REPÈRE : --</span>
             </div>
 
@@ -1210,7 +1223,7 @@
             </div>
 
             <div class="scene3d-hud-bottom">
-              <span id="hud-3d-engine" class="hud-tag" style="color:var(--muted);">3D LFPL • Scroll &amp; Vent liés</span>
+              <span id="hud-3d-engine" class="hud-tag" style="color:var(--muted);">3D LFPL • Centré</span>
               <div class="ceiling-scale">
                 <span id="ref-tdp">1200ft TDP</span>
                 <span>•</span>
@@ -1230,6 +1243,10 @@
               <input id="slider-ceil-ref" type="range" min="0" max="5000" step="100" value="0" title="0 = Auto depuis METAR, sinon altitude manuelle en pieds" />
             </div>
             <button id="btn-ceil-auto" type="button" style="padding:5px 8px; font-size:11px;">Auto METAR</button>
+          </div>
+
+          <div class="scene3d-legend">
+            <strong>Lecture 3D :</strong> piste <code>08/26</code> (repère bleu sur le QFU retenu), flèche <strong>ambre</strong> = sens de déplacement du vent, disque <strong>horizontal</strong> = hauteur relative du plafond (rouge &lt; 1 200 ft, ambre &lt; 2 500 ft, bleu ≥ 2 500 ft).
           </div>
         </div>
 
@@ -1573,7 +1590,6 @@
     let forceFallback2d = false;
     let scrollNorm = 0;
 
-    // --- Scroll progress, sticky header & scroll reveal ---
     const reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const siteHeaderEl = document.getElementById("site-header");
     const scrollProgressEl = document.getElementById("scroll-progress");
@@ -2810,7 +2826,7 @@
       if (eng) {
         eng.textContent = useFallback
           ? (reasonText || "Fallback 2D léger actif")
-          : "3D LFPL • Scroll & Vent liés";
+          : "3D LFPL • Centré";
       }
       syncCalculatorUI(false);
     }
@@ -2856,7 +2872,7 @@
     fetchLiveBriefing();
   </script>
 
-  <!-- Scène 3D légère (Three.js) avec repli automatique en 2D si WebGL indisponible -->
+  <!-- Scène 3D LFPL recentrée avec repli automatique en 2D si WebGL indisponible -->
   <script type="module">
     import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js";
 
@@ -2877,123 +2893,135 @@
     } else {
       const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "low-power" });
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.domElement.style.width = "100%";
+      renderer.domElement.style.height = "100%";
+      renderer.domElement.style.display = "block";
       host.innerHTML = "";
       host.appendChild(renderer.domElement);
 
       const scene = new THREE.Scene();
-      const camera = new THREE.PerspectiveCamera(42, 2, 0.1, 100);
-      camera.position.set(0, 5.4, 7.6);
-      camera.lookAt(0, 0.4, 0);
+      const camera = new THREE.PerspectiveCamera(36, 2, 0.1, 100);
+      const lookTarget = new THREE.Vector3(0, 0.45, 0);
 
-      scene.add(new THREE.AmbientLight(0xdbeafe, 0.9));
-      const dirLight = new THREE.DirectionalLight(0x38bdf8, 1.3);
+      scene.add(new THREE.AmbientLight(0xdbeafe, 0.95));
+      const dirLight = new THREE.DirectionalLight(0x38bdf8, 1.25);
       dirLight.position.set(4, 9, 5);
       scene.add(dirLight);
-      const amberLight = new THREE.PointLight(0xf59e0b, 1.1, 18);
+      const amberLight = new THREE.PointLight(0xf59e0b, 1.0, 18);
       amberLight.position.set(-3, 3, 3);
       scene.add(amberLight);
 
-      const baseGroup = new THREE.Group();
-      scene.add(baseGroup);
+      const worldGroup = new THREE.Group();
+      scene.add(worldGroup);
 
+      // Socle circulaire LFPL centré en (0, 0, 0)
       const plateMesh = new THREE.Mesh(
-        new THREE.CylinderGeometry(3.4, 3.55, 0.18, 48),
+        new THREE.CylinderGeometry(2.05, 2.18, 0.12, 48),
         new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.35, roughness: 0.65 })
       );
-      plateMesh.position.y = -0.09;
-      baseGroup.add(plateMesh);
+      plateMesh.position.y = -0.06;
+      worldGroup.add(plateMesh);
 
       const ringMesh = new THREE.Mesh(
-        new THREE.RingGeometry(3.15, 3.24, 64),
+        new THREE.RingGeometry(1.88, 1.94, 64),
         new THREE.MeshBasicMaterial({ color: 0x1e2d4a, side: THREE.DoubleSide })
       );
       ringMesh.rotation.x = -Math.PI / 2;
       ringMesh.position.y = 0.01;
-      baseGroup.add(ringMesh);
+      worldGroup.add(ringMesh);
 
+      // Piste 08/26 (orientation ~080° / 260°)
       const runwayGroup = new THREE.Group();
       runwayGroup.rotation.y = THREE.MathUtils.degToRad(-10);
-      baseGroup.add(runwayGroup);
+      worldGroup.add(runwayGroup);
 
       const rwyStrip = new THREE.Mesh(
-        new THREE.BoxGeometry(4.4, 0.03, 0.46),
+        new THREE.BoxGeometry(2.75, 0.025, 0.32),
         new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.8 })
       );
       rwyStrip.position.y = 0.02;
       runwayGroup.add(rwyStrip);
 
       const centerMat = new THREE.MeshBasicMaterial({ color: 0xe2e8f0 });
-      for (let x = -1.7; x <= 1.7; x += 0.56) {
-        const dash = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.035, 0.05), centerMat);
+      for (let x = -1.05; x <= 1.05; x += 0.42) {
+        const dash = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.03, 0.035), centerMat);
         dash.position.set(x, 0.025, 0);
         runwayGroup.add(dash);
       }
 
       const qfu08Marker = new THREE.Mesh(
-        new THREE.BoxGeometry(0.18, 0.06, 0.54),
+        new THREE.BoxGeometry(0.12, 0.045, 0.38),
         new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
       );
-      qfu08Marker.position.set(2.1, 0.035, 0);
+      qfu08Marker.position.set(1.3, 0.03, 0);
       runwayGroup.add(qfu08Marker);
 
       const qfu26Marker = new THREE.Mesh(
-        new THREE.BoxGeometry(0.18, 0.06, 0.54),
+        new THREE.BoxGeometry(0.12, 0.045, 0.38),
         new THREE.MeshBasicMaterial({ color: 0x64748b })
       );
-      qfu26Marker.position.set(-2.1, 0.035, 0);
+      qfu26Marker.position.set(-1.3, 0.03, 0);
       runwayGroup.add(qfu26Marker);
 
+      // Flèche vent (sens d'écoulement : provenance + 180°)
       const windPivot = new THREE.Group();
-      windPivot.position.set(0, 0.35, 0);
-      baseGroup.add(windPivot);
+      windPivot.position.set(0, 0.25, 0);
+      worldGroup.add(windPivot);
 
       const shaft = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.045, 0.045, 2.2, 12),
+        new THREE.CylinderGeometry(0.032, 0.032, 1.35, 12),
         new THREE.MeshBasicMaterial({ color: 0xf59e0b })
       );
       shaft.rotation.x = Math.PI / 2;
       windPivot.add(shaft);
 
       const cone = new THREE.Mesh(
-        new THREE.ConeGeometry(0.16, 0.36, 14),
+        new THREE.ConeGeometry(0.11, 0.24, 14),
         new THREE.MeshBasicMaterial({ color: 0xf59e0b })
       );
       cone.rotation.x = Math.PI / 2;
-      cone.position.z = 1.2;
+      cone.position.z = 0.78;
       windPivot.add(cone);
 
+      // Disque horizontal de repère plafond (hauteur relative 200..5000 ft)
       const ceilingPlane = new THREE.Mesh(
-        new THREE.CylinderGeometry(2.55, 2.55, 0.02, 36, 1, true),
+        new THREE.CircleGeometry(1.62, 48),
         new THREE.MeshBasicMaterial({
           color: 0x38bdf8,
           transparent: true,
-          opacity: 0.24,
+          opacity: 0.14,
           side: THREE.DoubleSide
         })
       );
-      ceilingPlane.position.y = 1.3;
-      scene.add(ceilingPlane);
+      ceilingPlane.rotation.x = -Math.PI / 2;
+      ceilingPlane.position.y = 0.9;
+      worldGroup.add(ceilingPlane);
 
       const ceilingRing = new THREE.Mesh(
-        new THREE.RingGeometry(2.5, 2.56, 48),
+        new THREE.RingGeometry(1.58, 1.63, 48),
         new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide })
       );
-      ceilingRing.rotation.x = Math.PI / 2;
-      ceilingRing.position.y = 1.3;
-      scene.add(ceilingRing);
+      ceilingRing.rotation.x = -Math.PI / 2;
+      ceilingRing.position.y = 0.905;
+      worldGroup.add(ceilingRing);
 
       let targetWindRotY = THREE.MathUtils.degToRad(20);
-      let targetCeilY = 1.3;
+      let targetCeilY = 0.9;
       let targetCeilColor = 0x38bdf8;
       let scrollFactor = 0;
 
       function resize() {
         if (!host || vp.classList.contains("is-fallback")) return;
-        const w = host.clientWidth || 320;
-        const h = host.clientHeight || 220;
+        const rect = host.getBoundingClientRect();
+        const w = Math.max(1, Math.floor(rect.width || host.clientWidth || 320));
+        const h = Math.max(1, Math.floor(rect.height || host.clientHeight || 220));
         camera.aspect = w / h;
         camera.updateProjectionMatrix();
         renderer.setSize(w, h, false);
+      }
+
+      if ("ResizeObserver" in window) {
+        new ResizeObserver(resize).observe(host);
       }
       window.addEventListener("resize", resize, { passive: true });
       resize();
@@ -3003,14 +3031,14 @@
           const flowDeg = (wdir + 180) % 360;
           targetWindRotY = THREE.MathUtils.degToRad(flowDeg);
 
-          const scaleFactor = 0.75 + Math.min(1.4, (wspd || 5) / 16);
+          const scaleFactor = 0.72 + Math.min(1.15, (wspd || 5) / 20);
           windPivot.scale.set(1, 1, scaleFactor);
 
           qfu08Marker.material.color.setHex(chosenQfu === 80 ? 0x38bdf8 : 0x475569);
           qfu26Marker.material.color.setHex(chosenQfu === 260 ? 0x38bdf8 : 0x475569);
 
           const clampedFt = ceilingFt === null ? 5000 : Math.max(200, Math.min(5000, ceilingFt));
-          targetCeilY = 0.35 + (clampedFt / 5000) * 2.45;
+          targetCeilY = 0.22 + (clampedFt / 5000) * 1.25;
           targetCeilColor = ceilingFt !== null && ceilingFt < 1200
             ? 0xef4444
             : ceilingFt !== null && ceilingFt < 2500
@@ -3031,14 +3059,15 @@
 
         windPivot.rotation.y = THREE.MathUtils.lerp(windPivot.rotation.y, targetWindRotY, 0.12);
         ceilingPlane.position.y = THREE.MathUtils.lerp(ceilingPlane.position.y, targetCeilY, 0.12);
-        ceilingRing.position.y = ceilingPlane.position.y;
+        ceilingRing.position.y = ceilingPlane.position.y + 0.005;
 
-        const camAngle = -0.35 + scrollFactor * 0.7;
-        const camY = 5.4 - scrollFactor * 1.4;
-        camera.position.x = Math.sin(camAngle) * 7.8;
-        camera.position.z = Math.cos(camAngle) * 7.8;
-        camera.position.y = camY;
-        camera.lookAt(0, 0.55, 0);
+        // Légère variation d'angle tout en gardant le modèle bien centré
+        const camAngle = -0.22 + scrollFactor * 0.28;
+        const dist = 7.8;
+        camera.position.x = Math.sin(camAngle) * dist;
+        camera.position.z = Math.cos(camAngle) * dist;
+        camera.position.y = 4.5 - scrollFactor * 0.45;
+        camera.lookAt(lookTarget);
 
         renderer.render(scene, camera);
       }
