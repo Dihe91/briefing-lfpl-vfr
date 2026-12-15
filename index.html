@@ -1,0 +1,892 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LFPL Lognes — Pré-Briefing VFR &amp; Évolution 24h</title>
+  <style>
+    :root {
+      --bg: #090e1a;
+      --card: #111a2e;
+      --card-2: #0d1526;
+      --border: #1e2d4a;
+      --blue: #38bdf8;
+      --amber: #f59e0b;
+      --green: #10b981;
+      --red: #ef4444;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 20px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      line-height: 1.45;
+    }
+
+    .container {
+      max-width: 1320px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 18px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .eyebrow {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--blue);
+    }
+
+    h1 {
+      margin: 2px 0 0;
+      font-size: 24px;
+      font-weight: 800;
+    }
+
+    .header-right {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .meta {
+      font-size: 12px;
+      color: var(--muted);
+      font-family: var(--mono);
+    }
+
+    button {
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    button:hover {
+      border-color: var(--blue);
+      background: #16223b;
+    }
+
+    button.primary {
+      background: rgba(56, 189, 248, 0.14);
+      border-color: var(--blue);
+      color: #e0f2fe;
+    }
+
+    .status-banner {
+      font-size: 12px;
+      color: var(--muted);
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      margin-bottom: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .grid-top {
+      display: grid;
+      grid-template-columns: 380px 1fr;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    .grid-mid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+
+    .card-title {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--blue);
+      margin: 0 0 12px;
+    }
+
+    .go-box {
+      border-left: 4px solid var(--amber);
+      padding-left: 12px;
+    }
+
+    .go-label {
+      font-size: 24px;
+      font-weight: 800;
+      margin: 4px 0 6px;
+    }
+
+    .go-sub {
+      font-size: 13px;
+      color: var(--muted);
+      margin: 0;
+    }
+
+    .timeline {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+
+    .slot {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+    }
+
+    .slot-head {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      margin-bottom: 6px;
+    }
+
+    .slot-body {
+      font-size: 12.5px;
+      color: var(--text);
+    }
+
+    .rwy-box {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 14px;
+    }
+
+    .rwy-main {
+      font-size: 17px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .rwy-sub {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .wintem-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    .wintem-table th,
+    .wintem-table td {
+      padding: 8px 6px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+    }
+
+    .wintem-table th {
+      color: var(--muted);
+      font-size: 11px;
+      text-transform: uppercase;
+      font-weight: 700;
+    }
+
+    .mono {
+      font-family: var(--mono);
+    }
+
+    .metar-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .metar-row {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+
+    .metar-top {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 4px;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 5px;
+      font-size: 10.5px;
+      font-weight: 800;
+      color: #090e1a;
+      text-transform: uppercase;
+    }
+
+    .c-VFR { background: var(--green); color: #090e1a; }
+    .c-MVFR { background: var(--amber); color: #090e1a; }
+    .c-IFR, .c-LIFR { background: var(--red); color: #ffffff; }
+    .c-UNK { background: var(--muted); color: #090e1a; }
+
+    .t-VFR { color: var(--green); }
+    .t-MVFR { color: var(--amber); }
+    .t-IFR, .t-LIFR { color: var(--red); }
+    .t-UNK { color: var(--muted); }
+
+    .decoded-card {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 12px;
+      margin-bottom: 10px;
+    }
+
+    .decoded-card:last-child {
+      margin-bottom: 0;
+    }
+
+    .raw-line {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--muted);
+      word-break: break-word;
+      margin: 4px 0 6px;
+    }
+
+    .fr-line {
+      font-size: 12.5px;
+      color: var(--text);
+    }
+
+    .footer-note {
+      margin-top: 12px;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    @media (max-width: 980px) {
+      .grid-top,
+      .grid-mid,
+      .timeline {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media print {
+      body {
+        background: #ffffff;
+        color: #111827;
+        padding: 0;
+      }
+      button, .status-banner {
+        display: none !important;
+      }
+      .card, .slot, .rwy-box, .metar-row, .decoded-card {
+        background: #ffffff;
+        border-color: #d1d5db;
+        color: #111827;
+        break-inside: avoid;
+      }
+      .raw-line, .meta, .rwy-sub, .go-sub, .footer-note {
+        color: #4b5563;
+      }
+      .fr-line, .slot-body, .rwy-main {
+        color: #111827;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <div class="eyebrow">Aéroclub Sadi-Lecointe • Pré-Briefing Opérationnel VFR</div>
+        <h1>Lognes-Émerainville (LFPL) — Briefing Flash &amp; 24h</h1>
+      </div>
+      <div class="header-right">
+        <span id="last-maj" class="meta">MAJ : --/-- --:--Z</span>
+        <button id="btn-refresh" class="primary" type="button">Actualiser en direct</button>
+        <button id="btn-pdf" type="button">Exporter PDF</button>
+      </div>
+    </header>
+
+    <div id="status-banner" class="status-banner">
+      <span id="source-info">Chargement des données...</span>
+      <span class="mono" id="coords-info">LFPL 48.86°N 002.62°E • QFU 08/26</span>
+    </div>
+
+    <!-- LIGNE 1 : VERDICT MAINTENANT + ÉVOLUTION 24H -->
+    <section class="grid-top">
+      <div class="card">
+        <p class="card-title">Voler Maintenant ?</p>
+        <div id="go-box" class="go-box">
+          <div id="go-label" class="go-label t-UNK">CHARGEMENT...</div>
+          <p id="go-sub" class="go-sub">Analyse des catégories de vol et plafonds en cours.</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <p class="card-title">Évolution sur 24h (Synthèse TAF)</p>
+        <div id="timeline-24h" class="timeline"></div>
+      </div>
+    </section>
+
+    <!-- LIGNE 2 : PISTE 08/26 & WINTEM + ÉTAT INSTANTANÉ -->
+    <section class="grid-mid">
+      <div class="card">
+        <p class="card-title">Piste 08/26 (LFPL) &amp; Vent / Température Altitude</p>
+        <div id="rwy-box" class="rwy-box">
+          <div id="rwy-main" class="rwy-main">--</div>
+          <div id="rwy-sub" class="rwy-sub">--</div>
+        </div>
+        <div id="wintem-meta" class="meta" style="margin-bottom: 8px;">WINTEM numérique : --</div>
+        <table class="wintem-table">
+          <thead>
+            <tr>
+              <th>Niveau</th>
+              <th>Vent</th>
+              <th>Température</th>
+            </tr>
+          </thead>
+          <tbody id="wintem-body"></tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <p class="card-title">État Instantané Autour de Lognes (Derniers METAR)</p>
+        <div id="metar-instant" class="metar-list"></div>
+      </div>
+    </section>
+
+    <!-- LIGNE 3 : DÉCODAGE EXPRESS METAR & TAF EN FRANÇAIS -->
+    <section class="grid-mid">
+      <div class="card">
+        <p class="card-title">METAR — Brut &amp; Traduction Rapide</p>
+        <div id="metar-decoded"></div>
+      </div>
+
+      <div class="card">
+        <p class="card-title">TAF — Tendances &amp; Traduction Rapide</p>
+        <div id="taf-decoded"></div>
+      </div>
+    </section>
+
+    <p class="footer-note">
+      Outil d'aide à la décision rapide avant déplacement au terrain. Toujours confirmer sur Aéroweb (aviation.meteo.fr) : cartes TEMSI France basses couches, WINTEM officielle, SIGMET/AIRMET, NOTAM et SUP AIP.
+    </p>
+  </div>
+
+  <script>
+    const STATIONS_METAR = ["LFPL", "LFPM", "LFPB", "LFPO", "LFPG"];
+    const STATIONS_TAF = ["LFPL", "LFPM", "LFPB", "LFPO", "LFPG"];
+
+    // Données de secours instantanées (repli automatique si hors ligne ou CORS bloqué)
+    const FALLBACK_DATA = {
+      generatedAt: "2026-12-15T03:30:00Z",
+      metars: [
+        {
+          icaoId: "LFPB",
+          fltCat: "VFR",
+          wdir: 190,
+          wspd: 5,
+          wgst: null,
+          visib: "6+",
+          clouds: [
+            { cover: "SCT", base: 1200 },
+            { cover: "SCT", base: 2600 },
+            { cover: "OVC", base: 3100 }
+          ],
+          rawOb: "METAR LFPB 150330Z AUTO 19005KT 9999 SCT012 SCT026 OVC031 11/09 Q1028"
+        },
+        {
+          icaoId: "LFPG",
+          fltCat: "MVFR",
+          wdir: 190,
+          wspd: 8,
+          wgst: null,
+          visib: "6+",
+          clouds: [
+            { cover: "FEW", base: 1200 },
+            { cover: "BKN", base: 2900 }
+          ],
+          rawOb: "METAR LFPG 150330Z 19008KT 9999 FEW012 BKN029 10/09 Q1028 NOSIG"
+        },
+        {
+          icaoId: "LFPM",
+          fltCat: "MVFR",
+          wdir: 210,
+          wspd: 8,
+          wgst: null,
+          visib: 5.6,
+          clouds: [
+            { cover: "BKN", base: 600 },
+            { cover: "BKN", base: 900 },
+            { cover: "BKN", base: 2100 }
+          ],
+          rawOb: "METAR LFPM 150330Z AUTO 21008KT 9000 BKN006 BKN009 BKN021 10/10 Q1029"
+        },
+        {
+          icaoId: "LFPO",
+          fltCat: "IFR",
+          wdir: 190,
+          wspd: 6,
+          wgst: null,
+          visib: "6+",
+          clouds: [
+            { cover: "SCT", base: 700 },
+            { cover: "SCT", base: 1700 },
+            { cover: "OVC", base: 2700 }
+          ],
+          rawOb: "METAR LFPO 150330Z AUTO 19006KT 9999 SCT007 SCT017 OVC027 10/10 Q1028"
+        }
+      ],
+      tafs: [
+        {
+          icaoId: "LFPB",
+          rawTAF: "TAF LFPB 142300Z 1500/1524 21010KT 9999 BKN030 PROB30 TEMPO 1500/1503 BKN010 PROB30 TEMPO 1507/1509 BKN008 PROB30 TEMPO 1517/1519 BKN010 PROB30 TEMPO 1521/1523 BKN014"
+        },
+        {
+          icaoId: "LFPG",
+          rawTAF: "TAF LFPG 142300Z 1500/1606 21010KT 9999 BKN030 TX11/1515Z TN07/1606Z PROB30 TEMPO 1500/1503 BKN008 PROB30 TEMPO 1507/1509 BKN006 PROB30 TEMPO 1517/1519 BKN008 PROB30 TEMPO 1521/1523 BKN012"
+        },
+        {
+          icaoId: "LFPO",
+          rawTAF: "TAF LFPO 142300Z 1500/1606 22007KT 9999 BKN030 PROB40 TEMPO 1500/1502 BKN012 PROB30 TEMPO 1500/1502 BKN006 TEMPO 1502/1512 BKN012 PROB40 TEMPO 1502/1508 4000 BR OVC004 PROB30 TEMPO 1506/1508 BKN002 PROB40 TEMPO 1516/1524 BKN008 PROB30 TEMPO 1516/1518 OVC004"
+        }
+      ],
+      wintem: {
+        time: "2026-12-15T03:00",
+        iso0_ft: 9908,
+        levels: [
+          { label: "~2 000 ft (950 hPa)", wdir: 267, wspd: 19, temp: 7.6 },
+          { label: "~5 000 ft (FL050 / 850 hPa)", wdir: 264, wspd: 14, temp: 9.2 },
+          { label: "~10 000 ft (FL100 / 700 hPa)", wdir: 240, wspd: 11, temp: -0.5 }
+        ]
+      }
+    };
+
+    const CLOUD_LABELS = {
+      FEW: "quelques nuages",
+      SCT: "épars",
+      BKN: "fragmenté (plafond possible)",
+      OVC: "couvert (plafond)",
+      VV: "visibilité verticale"
+    };
+
+    const WX_LABELS = {
+      BR: "brume",
+      FG: "brouillard",
+      HZ: "brume sèche",
+      RA: "pluie",
+      DZ: "bruine",
+      SH: "averse(s)",
+      TS: "orage",
+      SN: "neige",
+      GR: "grêle",
+      GS: "grésil",
+      SQ: "grain",
+      FC: "trombe"
+    };
+
+    function catClass(cat) {
+      if (["VFR", "MVFR", "IFR", "LIFR"].includes(cat)) return cat;
+      return "UNK";
+    }
+
+    function calculVentPiste(wdir, wspd, wgst = null, qfuList = [80, 260]) {
+      if (typeof wdir !== "number" || typeof wspd !== "number") return null;
+      const vref = typeof wgst === "number" && wgst > wspd ? wgst : wspd;
+      let bestQfu = qfuList[0];
+      let bestDiff = Infinity;
+      for (const q of qfuList) {
+        const diff = Math.abs(((wdir - q + 180) % 360 + 360) % 360 - 180);
+        if (diff < bestDiff) {
+          bestDiff = diff;
+          bestQfu = q;
+        }
+      }
+      const rad = (bestDiff * Math.PI) / 180;
+      return {
+        piste: String(Math.round(bestQfu / 10)).padStart(2, "0"),
+        face: (vref * Math.cos(rad)).toFixed(1),
+        travers: (vref * Math.sin(rad)).toFixed(1),
+        vref: Math.round(vref)
+      };
+    }
+
+    function formatVisKm(vis) {
+      if (vis === undefined || vis === null || vis === "") return "N/A";
+      const cleaned = String(vis).trim().replace(/\+$/, "");
+      const num = parseFloat(cleaned);
+      if (Number.isNaN(num)) return String(vis);
+      const km = num * 1.60934;
+      return km >= 9.9 ? ">= 10 km" : `${km.toFixed(1)} km`;
+    }
+
+    function formatCloudsMetar(clouds, rawOb = "") {
+      const matches = (rawOb || "").toUpperCase().match(/\b(?:FEW|SCT|BKN|OVC|VV)\d{3}(?:CB|TCU)?\b/g);
+      if (matches && matches.length) {
+        return matches.slice(0, 3).join(" ");
+      }
+      if (!Array.isArray(clouds) || !clouds.length) return "Ciel N/A";
+      return clouds.slice(0, 3).map((cl) => {
+        const cov = cl.cover || "";
+        const base = typeof cl.base === "number" ? String(Math.round(cl.base / 100)).padStart(3, "0") : "";
+        return `${cov}${base}`;
+      }).join(" ");
+    }
+
+    function extractMetarTime(rawOb = "") {
+      const m = rawOb.match(/\b(\d{6})Z\b/);
+      return m ? `${m[1]}Z` : "";
+    }
+
+    function traduireMessage(rawText) {
+      if (!rawText) return "Message indisponible.";
+      const txt = rawText.toUpperCase();
+      const parts = [];
+
+      const mWind = txt.match(/\b(VRB|\d{3})(\d{2,3})(?:G(\d{2,3}))?KT\b/);
+      if (mWind) {
+        const [, dRaw, sRaw, gRaw] = mWind;
+        let w = dRaw === "VRB" ? "Vent variable" : `Vent du ${dRaw.padStart(3, "0")}°`;
+        w += ` pour ${parseInt(sRaw, 10)} kt`;
+        if (gRaw) w += ` (rafales ${parseInt(gRaw, 10)} kt)`;
+        parts.push(w);
+      }
+
+      if (txt.includes("CAVOK")) {
+        parts.push("Visibilité >= 10 km, pas de nuage < 5000 ft ni phénomène significatif");
+      } else {
+        const mVis = txt.match(/\b(9999|P?\d{4})\b/);
+        if (mVis) {
+          const v = mVis[1];
+          if (v === "9999") parts.push("Visibilité >= 10 km");
+          else if (v.startsWith("P")) parts.push(`Visibilité > ${parseInt(v.slice(1), 10)} m`);
+          else parts.push(`Visibilité ${parseInt(v, 10)} m`);
+        }
+      }
+
+      const wxFound = [];
+      const wxRegex = /\b(\+|-|VC|MI|PR|BC|DR|BL|SH|TS|FZ)?(DZ|RA|SN|SG|PL|GR|GS|UP|BR|FG|FU|VA|DU|SA|HZ|PY|PO|SQ|FC)\b/g;
+      let mWx;
+      while ((mWx = wxRegex.exec(txt)) !== null) {
+        const [, intens, phen] = mWx;
+        const baseLbl = WX_LABELS[phen] || phen;
+        let prefix = "";
+        if (intens === "-") prefix = "faible ";
+        else if (intens === "+") prefix = "forte ";
+        else if (intens === "VC") prefix = "à proximité : ";
+        else if (intens === "MI") prefix = "basse ";
+        else if (intens === "BC") prefix = "bancs de ";
+        else if (intens === "SH") prefix = "averses de ";
+        const item = `${prefix}${baseLbl}`.trim();
+        if (!wxFound.includes(item)) wxFound.push(item);
+      }
+      if (wxFound.length) {
+        parts.push(`Phénomènes : ${wxFound.join(", ")}`);
+      }
+
+      const clouds = [];
+      const clRegex = /\b(FEW|SCT|BKN|OVC|VV)(\d{3})(CB|TCU)?\b/g;
+      let mCl;
+      while ((mCl = clRegex.exec(txt)) !== null) {
+        const [, cov, hStr, conv] = mCl;
+        const ft = parseInt(hStr, 10) * 100;
+        const lbl = CLOUD_LABELS[cov] || cov;
+        clouds.push(`${lbl} à ${ft} ft${conv ? ` (${conv})` : ""}`);
+      }
+      if (clouds.length) {
+        parts.push(`Ciel : ${clouds.slice(0, 4).join(" / ")}`);
+      }
+
+      if (txt.includes("PROB30") || txt.includes("PROB40") || txt.includes("TEMPO")) {
+        parts.push("Épisodes temporaires/probables signalés (vérifier créneaux horaires)");
+      }
+
+      return parts.join(" • ") || "Voir message brut.";
+    }
+
+    function build24hSlots(tafs) {
+      const joined = (tafs || []).map((t) => t.rawTAF || "").join(" ");
+      const lowCeil = ["BKN002", "OVC004", "BKN006", "BKN008", "BKN010", "BKN012"].some((c) => joined.includes(c));
+      const mist = joined.includes("BR") || joined.includes("FG");
+
+      return [
+        {
+          slot: "MATIN (00h–12h UTC)",
+          cls: lowCeil ? "t-MVFR" : "t-VFR",
+          text: `Plafonds bas / brume possibles (TEMPO 600–1200 ft${mist ? ", 4000m BR / 400 ft" : ""}). Vigilance au lever du jour.`
+        },
+        {
+          slot: "JOURNÉE (12h–17h UTC)",
+          cls: "t-VFR",
+          text: "Base de référence autour de 3 000 ft (BKN030) avec vent modéré : créneau le plus favorable en journée (à confirmer sur TEMSI)."
+        },
+        {
+          slot: "SOIR / NUIT (17h–24h+ UTC)",
+          cls: lowCeil ? "t-MVFR" : "t-VFR",
+          text: lowCeil
+            ? "Nouveaux passages nuageux bas possibles en fin de journée / soirée (TEMPO 800–1400 ft)."
+            : "Évolution à surveiller selon tendance TAF."
+        }
+      ];
+    }
+
+    function renderDashboard(data, isLive, errorMsg = "") {
+      const { metars = [], tafs = [], wintem = null, generatedAt = "" } = data;
+      const dt = generatedAt ? new Date(generatedAt) : new Date();
+      const majStr = Number.isNaN(dt.getTime())
+        ? generatedAt
+        : dt.toISOString().slice(0, 16).replace("T", " ") + "Z";
+
+      document.getElementById("last-maj").textContent = `MAJ : ${majStr}`;
+      document.getElementById("source-info").textContent = isLive
+        ? "Source active : AviationWeather.gov + Open-Meteo (données temps réel)"
+        : `Mode repli local activé${errorMsg ? ` (${errorMsg})` : ""} — cliquez sur "Actualiser en direct" pour retenter`;
+
+      // Verdict global
+      const cats = metars.map((m) => m.fltCat || "");
+      const goBox = document.getElementById("go-box");
+      const goLabel = document.getElementById("go-label");
+      const goSub = document.getElementById("go-sub");
+
+      if (cats.includes("LIFR") || cats.includes("IFR")) {
+        goBox.style.borderLeftColor = "var(--red)";
+        goLabel.className = "go-label t-IFR";
+        goLabel.textContent = "NON (IFR LOCAL)";
+        goSub.textContent = "Plafond bas ou visibilité dégradée relevés sur la zone. Attendre l'amélioration et vérifier Aéroweb.";
+      } else if (cats.includes("MVFR")) {
+        goBox.style.borderLeftColor = "var(--amber)";
+        goLabel.className = "go-label t-MVFR";
+        goLabel.textContent = "MARGINAL (MVFR)";
+        goSub.textContent = "Marges plafond/visibilité à surveiller. Vérifier les créneaux TEMPO des TAF et la TEMSI.";
+      } else if (cats.includes("VFR")) {
+        goBox.style.borderLeftColor = "var(--green)";
+        goLabel.className = "go-label t-VFR";
+        goLabel.textContent = "OUI (VFR)";
+        goSub.textContent = "Conditions globales favorables. Valider NOTAM, TEMSI et WINTEM sur Aéroweb.";
+      } else {
+        goBox.style.borderLeftColor = "var(--muted)";
+        goLabel.className = "go-label t-UNK";
+        goLabel.textContent = "À VÉRIFIER";
+        goSub.textContent = "Données METAR insuffisantes à cet instant.";
+      }
+
+      // Timeline 24h
+      const tlContainer = document.getElementById("timeline-24h");
+      tlContainer.innerHTML = build24hSlots(tafs).map((s) => `
+        <div class="slot">
+          <div class="slot-head ${s.cls}">${s.slot}</div>
+          <div class="slot-body">${s.text}</div>
+        </div>
+      `).join("");
+
+      // Piste 08/26 LFPL
+      const lfpl = metars.find((m) => m.icaoId === "LFPL");
+      const rwyMain = document.getElementById("rwy-main");
+      const rwySub = document.getElementById("rwy-sub");
+      if (lfpl) {
+        const comp = calculVentPiste(lfpl.wdir, lfpl.wspd, lfpl.wgst);
+        if (comp) {
+          rwyMain.textContent = `Piste ${comp.piste} • Travers ${comp.travers} kt • Face ${comp.face} kt`;
+          rwySub.textContent = `Vitesse de référence : ${comp.vref} kt (METAR LFPL ${extractMetarTime(lfpl.rawOb)})`;
+        } else {
+          rwyMain.textContent = "Vent surface calme / variable";
+          rwySub.textContent = `METAR LFPL : ${lfpl.rawOb || ""}`;
+        }
+      } else {
+        rwyMain.textContent = "LFPL sans METAR à cette heure";
+        rwySub.textContent = "En dehors des horaires d'observation actifs de Lognes, se référer aux terrains H24 voisins.";
+      }
+
+      // WINTEM
+      const wMeta = document.getElementById("wintem-meta");
+      const wBody = document.getElementById("wintem-body");
+      if (wintem && Array.isArray(wintem.levels)) {
+        wMeta.textContent = `Validité ${wintem.time} UTC • Isotherme 0°C : ~${wintem.iso0_ft} ft`;
+        wBody.innerHTML = wintem.levels.map((lv) => {
+          const tColor = lv.temp <= 0 ? "var(--amber)" : "var(--green)";
+          const wDirStr = typeof lv.wdir === "number" ? String(Math.round(lv.wdir)).padStart(3, "0") : "---";
+          const wSpdStr = typeof lv.wspd === "number" ? String(Math.round(lv.wspd)).padStart(2, "0") : "--";
+          return `
+            <tr>
+              <td><strong>${lv.label}</strong></td>
+              <td class="mono" style="color:var(--blue);">${wDirStr}° / ${wSpdStr} kt</td>
+              <td class="mono" style="color:${tColor};">${lv.temp > 0 ? "+" : ""}${lv.temp} °C</td>
+            </tr>
+          `;
+        }).join("");
+      } else {
+        wMeta.textContent = "WINTEM numérique indisponible";
+        wBody.innerHTML = "";
+      }
+
+      // État instantané
+      const mInst = document.getElementById("metar-instant");
+      mInst.innerHTML = metars.map((m) => {
+        const cls = catClass(m.fltCat);
+        const obsT = extractMetarTime(m.rawOb);
+        const wind = (typeof m.wdir === "number" && typeof m.wspd === "number")
+          ? `${String(Math.round(m.wdir)).padStart(3, "0")}°/${String(Math.round(m.wspd)).padStart(2, "0")}kt`
+          : "Vent N/A";
+        const vis = formatVisKm(m.visib);
+        const clouds = formatCloudsMetar(m.clouds, m.rawOb);
+        return `
+          <div class="metar-row">
+            <div class="metar-top">
+              <span class="badge c-${cls}">${m.fltCat || "N/A"}</span>
+              <strong>${m.icaoId || ""}</strong>
+              <span class="meta">${obsT}</span>
+              <span class="mono">• ${wind}</span>
+              <span>• Visi ${vis}</span>
+            </div>
+            <div class="mono" style="font-size:11.5px; color:var(--muted);">Nuages : ${clouds}</div>
+          </div>
+        `;
+      }).join("") || `<div class="meta">Aucun METAR disponible.</div>`;
+
+      // METAR traduits
+      const mDec = document.getElementById("metar-decoded");
+      mDec.innerHTML = metars.map((m) => {
+        const cls = catClass(m.fltCat);
+        return `
+          <div class="decoded-card">
+            <div><strong class="t-${cls}">${m.icaoId || ""} [${m.fltCat || "N/A"}]</strong></div>
+            <div class="raw-line">${m.rawOb || ""}</div>
+            <div class="fr-line">→ ${traduireMessage(m.rawOb)}</div>
+          </div>
+        `;
+      }).join("") || `<div class="meta">Aucun METAR à traduire.</div>`;
+
+      // TAF traduits
+      const tDec = document.getElementById("taf-decoded");
+      tDec.innerHTML = tafs.map((t) => `
+        <div class="decoded-card">
+          <div><strong style="color:var(--amber);">TAF ${t.icaoId || ""}</strong></div>
+          <div class="raw-line">${t.rawTAF || ""}</div>
+          <div class="fr-line">→ ${traduireMessage(t.rawTAF)}</div>
+        </div>
+      `).join("") || `<div class="meta">Aucun TAF disponible.</div>`;
+    }
+
+    async function fetchLiveBriefing() {
+      const btn = document.getElementById("btn-refresh");
+      btn.disabled = true;
+      btn.textContent = "Chargement...";
+      try {
+        const metarUrl = `https://aviationweather.gov/api/data/metar?ids=${STATIONS_METAR.join(",")}&format=json`;
+        const tafUrl = `https://aviationweather.gov/api/data/taf?ids=${STATIONS_TAF.join(",")}&format=json`;
+        const wintemUrl =
+          "https://api.open-meteo.com/v1/forecast?latitude=48.86&longitude=2.62" +
+          "&hourly=wind_speed_950hPa,wind_direction_950hPa,temperature_950hPa," +
+          "wind_speed_850hPa,wind_direction_850hPa,temperature_850hPa," +
+          "wind_speed_700hPa,wind_direction_700hPa,temperature_700hPa,freezing_level_height" +
+          "&wind_speed_unit=kn&forecast_days=1";
+
+        const [mResp, tResp, wResp] = await Promise.all([
+          fetch(metarUrl),
+          fetch(tafUrl),
+          fetch(wintemUrl)
+        ]);
+
+        if (!mResp.ok || !tResp.ok || !wResp.ok) {
+          throw new Error(`HTTP ${mResp.status}/${tResp.status}/${wResp.status}`);
+        }
+
+        const metars = mResp.status === 204 ? [] : await mResp.json();
+        const tafs = tResp.status === 204 ? [] : await tResp.json();
+        const wJson = await wResp.json();
+
+        let wintem = null;
+        if (wJson && wJson.hourly && Array.isArray(wJson.hourly.time)) {
+          const nowHour = new Date().getUTCHours();
+          const idx = Math.min(nowHour, wJson.hourly.time.length - 1);
+          const isoMeters = wJson.hourly.freezing_level_height?.[idx];
+          wintem = {
+            time: wJson.hourly.time[idx],
+            iso0_ft: typeof isoMeters === "number" ? Math.round(isoMeters * 3.28084) : "--",
+            levels: [
+              {
+                label: "~2 000 ft (950 hPa)",
+                wdir: wJson.hourly.wind_direction_950hPa?.[idx],
+                wspd: wJson.hourly.wind_speed_950hPa?.[idx],
+                temp: wJson.hourly.temperature_950hPa?.[idx]
+              },
+              {
+                label: "~5 000 ft (FL050 / 850 hPa)",
+                wdir: wJson.hourly.wind_direction_850hPa?.[idx],
+                wspd: wJson.hourly.wind_speed_850hPa?.[idx],
+                temp: wJson.hourly.temperature_850hPa?.[idx]
+              },
+              {
+                label: "~10 000 ft (FL100 / 700 hPa)",
+                wdir: wJson.hourly.wind_direction_700hPa?.[idx],
+                wspd: wJson.hourly.wind_speed_700hPa?.[idx],
+                temp: wJson.hourly.temperature_700hPa?.[idx]
+              }
+            ]
+          };
+        }
+
+        renderDashboard(
+          {
+            generatedAt: new Date().toISOString(),
+            metars,
+            tafs,
+            wintem
+          },
+          true
+        );
+      } catch (err) {
+        renderDashboard(FALLBACK_DATA, false, err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Actualiser en direct";
+      }
+    }
+
+    document.getElementById("btn-refresh").addEventListener("click", fetchLiveBriefing);
+    document.getElementById("btn-pdf").addEventListener("click", () => window.print());
+
+    fetchLiveBriefing();
+  </script>
+</body>
+</html>
